@@ -1941,8 +1941,13 @@ export function getEVComputedMeta(car: EVModel): EVComputedMeta {
   const maxDiscount = Math.max(...car.trims.map((t) => Math.max(0, t.listPrice - t.promoPrice)));
 
   const dcPart = car.powerAndBattery.charging.split("/ AC")[0] || car.powerAndBattery.charging;
-  const dcNums = [...dcPart.matchAll(/(\d+(?:\.\d+)?)\s*kW/gi)].map((m) => parseFloat(m[1]));
-  const slashMatch = dcPart.match(/DC[^/(]*?(\d+(?:\.\d+)?)\s*(?:\/|–|-)\s*(\d+(?:\.\d+)?)\s*kW/i);
+  const noDcSupport = /ไม่รองรับ\s*DC/i.test(dcPart);
+  const dcNums = noDcSupport
+    ? []
+    : [...dcPart.matchAll(/(\d+(?:\.\d+)?)\s*kW/gi)].map((m) => parseFloat(m[1]));
+  const slashMatch = noDcSupport
+    ? null
+    : dcPart.match(/DC[^/(]*?(\d+(?:\.\d+)?)\s*(?:\/|–|-)\s*(\d+(?:\.\d+)?)\s*kW/i);
   if (slashMatch) {
     dcNums.push(parseFloat(slashMatch[1]), parseFloat(slashMatch[2]));
   }

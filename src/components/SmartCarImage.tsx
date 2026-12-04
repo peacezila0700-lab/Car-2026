@@ -24,12 +24,12 @@ export function SmartCarImage({
 }: SmartCarImageProps) {
   const [currentSrc, setCurrentSrc] = useState(src);
   const [triedHttps, setTriedHttps] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(!src);
 
   useEffect(() => {
     setCurrentSrc(src);
     setTriedHttps(false);
-    setFailed(false);
+    setFailed(!src);
   }, [src]);
 
   const handleError = () => {
@@ -49,7 +49,7 @@ export function SmartCarImage({
         aria-label={alt}
       >
         <div
-          className="absolute inset-0 opacity-[0.45]"
+          className="absolute inset-0 opacity-[0.42]"
           style={{
             backgroundImage:
               'linear-gradient(to right, #CBD5E1 1px, transparent 1px), linear-gradient(to bottom, #CBD5E1 1px, transparent 1px)',
@@ -63,7 +63,7 @@ export function SmartCarImage({
           <p className="text-[11px] font-semibold tracking-wider text-slate-500">{brand}</p>
           <p className="text-sm font-bold text-slate-800 leading-snug">{modelName}</p>
           <p className="text-xs text-slate-500">
-            มุมภาพ: {angleLabel} · ไม่สามารถโหลดภาพต้นทางได้
+            มุมภาพ: {angleLabel} · {src ? 'ภาพต้นทางโหลดไม่สำเร็จ' : 'ยังไม่มีภาพถ่ายมุมนี้'}
           </p>
         </div>
       </div>
@@ -77,8 +77,9 @@ export function SmartCarImage({
         alt={alt}
         referrerPolicy="no-referrer"
         loading={priority ? 'eager' : 'lazy'}
+        draggable={false}
         onError={handleError}
-        className={`w-full h-full ${imgClassName} transition-transform duration-300`}
+        className={`w-full h-full ${imgClassName} transition-transform duration-300 select-none`}
       />
     </div>
   );

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Calculator, CheckSquare, RotateCcw, Shield, Square } from 'lucide-react';
-import { formatTHB } from '../data/evData';
+import { Calculator, CheckSquare, Compass, RotateCcw, Shield, Square } from 'lucide-react';
+import { formatTHB, getEVComputedMeta } from '../data/evData';
+import { FULL_EV_CATALOG } from '../data/evEnrichment';
+import { TripChargingSimulator } from './TripChargingSimulator';
 
 const OIC_DEPRECIATION_TABLE = [
   {
@@ -121,6 +123,8 @@ export function BuyersGuide() {
   const [evKmPerKwh, setEvKmPerKwh] = useState(6.5);
   const [hevKmPerL, setHevKmPerL] = useState(22);
   const [iceKmPerL, setIceKmPerL] = useState(13);
+  const [simCarId, setSimCarId] = useState<string>('byd-atto-3-my2026');
+  const simCar = FULL_EV_CATALOG.find((c) => c.id === simCarId) ?? FULL_EV_CATALOG[0];
 
   // Interactive 10-point checklist state
   const [checkedIds, setCheckedIds] = useState<number[]>(() => {
@@ -222,7 +226,7 @@ export function BuyersGuide() {
           คู่มือผู้ซื้อรถยนต์ไฟฟ้าในไทย ปี 2569 (2026)
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-3xl leading-relaxed">
-          รวมเครื่องมือคำนวณต้นทุนรวม 5 ปีเปรียบเทียบ EV ชาร์จบ้าน / ตู้ DC / ไฮบริด / น้ำมัน, ตารางเกณฑ์หักค่าเสื่อมแบตเตอรี่ประกันภัย คปภ. ปี 2569 และเช็กลิสต์ 10 ข้อที่ต้องตรวจก่อนวางเงินจอง
+          รวมเครื่องมือคำนวณต้นทุนรวม 5 ปี, จำลองเวลาชาร์จจริงและทริปเดินทางต่างจังหวัดจากรถทั้ง {FULL_EV_CATALOG.length} รุ่น, ตารางหักค่าเสื่อมแบตเตอรี่ คปภ. ปี 2569 และเช็กลิสต์ 10 ข้อก่อนวางเงินจอง
         </p>
       </section>
 
@@ -443,13 +447,50 @@ export function BuyersGuide() {
         </div>
       </section>
 
-      {/* Section 2: OIC 2026 EV Battery Depreciation Table */}
+      {/* Section 2: Interactive Highway Trip & DC Charging Simulator */}
+      <section className="space-y-3">
+        <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Compass className="w-5 h-5 text-[#1E3A8A] shrink-0 mt-0.5" />
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
+                2. จำลองเวลาชาร์จจริง &amp; ทริปเดินทางต่างจังหวัด (เลือกได้ครบ {FULL_EV_CATALOG.length} รุ่น)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                ลองเลือกรุ่นรถที่เล็งไว้ เพื่อดูว่าต้องแวะชาร์จ DC กี่รอบและใช้เวลาเดินทางจริงนานแค่ไหน
+              </p>
+            </div>
+          </div>
+
+          <select
+            value={simCar.id}
+            onChange={(e) => setSimCarId(e.target.value)}
+            aria-label="เลือกรุ่นรถ EV สำหรับจำลองทริปเดินทาง"
+            className="h-9 px-3 text-xs sm:text-sm font-semibold bg-[#F8FAFC] border border-slate-200 rounded-lg text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] cursor-pointer sm:max-w-[280px]"
+          >
+            {FULL_EV_CATALOG.map((car) => (
+              <option key={car.id} value={car.id}>
+                {car.name} ({new Intl.NumberFormat('th-TH').format(getEVComputedMeta(car).minPromoPrice)} บ.)
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <TripChargingSimulator
+          cars={[simCar]}
+          title={`ผลจำลองเส้นทางของ ${simCar.name}`}
+          subtitle="เปรียบเทียบความเร็ว 90–120 กม./ชม. พร้อมคำนวณจุดแวะชาร์จและค่าไฟตู้ DC ระหว่างทาง"
+          compact
+        />
+      </section>
+
+      {/* Section 3: OIC 2026 EV Battery Depreciation Table */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex items-start gap-2.5 pb-3 border-b border-slate-200">
           <Shield className="w-5 h-5 text-[#1E3A8A] shrink-0 mt-0.5" />
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
-              2. ตารางหักค่าเสื่อมแบตเตอรี่ประกันภัยรถยนต์ไฟฟ้า คปภ. ปี 2569 (2026)
+              3. ตารางหักค่าเสื่อมแบตเตอรี่ประกันภัยรถยนต์ไฟฟ้า คปภ. ปี 2569 (2026)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               ตามหลักเกณฑ์กรมธรรม์ประกันภัยรถยนต์ไฟฟ้าภาคสมัครใจ (คปภ.) กรณีแบตเตอรี่เสียหายสิ้นเชิงจากอุบัติเหตุและต้องเปลี่ยนใหม่ทั้งชุด (ตัวอย่างคำนวณจากราคาแบตใหม่ 350,000 บาท)
@@ -487,12 +528,12 @@ export function BuyersGuide() {
         </p>
       </section>
 
-      {/* Section 3: Interactive 10-Point Pre-Booking Checklist */}
+      {/* Section 4: Interactive 10-Point Pre-Booking Checklist */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-200">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
-              3. เช็กลิสต์ 10 ข้อสำคัญก่อนวางเงินจองรถ EV ปี 2026
+              4. เช็กลิสต์ 10 ข้อสำคัญก่อนวางเงินจองรถ EV ปี 2026
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               กดติ๊กแต่ละหัวข้อเพื่อเช็กความพร้อมก่อนไปโชว์รูมหรืองาน Motor Expo (ระบบบันทึกสถานะไว้ในเบราว์เซอร์ให้อัตโนมัติ)
