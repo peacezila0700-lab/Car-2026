@@ -1,0 +1,6 @@
+{
+  "name": "EV CATALOG THAILAND 2026",
+  "description": "แค็ตตาล็อกโบรชัวร์และเปรียบเทียบรถยนต์ไฟฟ้าในไทย งบไม่เกิน 1 ล้านบาท อัปเดต Motor Expo 2026 ครบ 31 รุ่น พร้อมสเปค 4 คอลัมน์ รูปถ่าย 5 มุม ตารางเทียบ 4 รุ่น และคู่มือผู้ซื้อ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
