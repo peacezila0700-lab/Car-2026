@@ -1,8 +1,28 @@
 import { useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Eye, Plus, SlidersHorizontal, Trash2, X, ZoomIn } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+  X,
+  ZoomIn,
+} from 'lucide-react';
 import { formatTHB, getEVComputedMeta, type EVModel } from '../data/evData';
-import { FULL_EV_CATALOG, type EnrichedEVModel } from '../data/evEnrichment';
+import { FULL_EV_CATALOG, getShortRealRange, type EnrichedEVModel } from '../data/evEnrichment';
 import { parseEVMetrics } from '../data/evMetrics';
+import {
+  getBinaryFeatureMatrix,
+  getCabinSpaceMetrics,
+  getChargingSummary,
+  getConciseEVSummary,
+  getImportantNuances,
+  type BinaryFeatureItem,
+} from '../utils/evSummary';
+import { CabinSpaceComparator } from './CabinSpaceComparator';
+import { EVAngleSchematic, type SchematicAngleKey } from './EVAngleSchematic';
 import { SmartCarImage } from './SmartCarImage';
 import { TripChargingSimulator } from './TripChargingSimulator';
 import { VisualScaleComparator } from './VisualScaleComparator';
@@ -31,6 +51,14 @@ const COMPARE_PRESETS: { label: string; ids: string[] }[] = [
     label: 'เทียบ ORA Good Cat vs คู่แข่ง',
     ids: ['gwm-ora-good-cat-ckd', 'byd-dolphin', 'mg4-electric-my2026', 'gac-aion-ut'],
   },
+  {
+    label: 'ตัวท็อปฮิต 1–1.3 ล้าน (Seal / Sealion 7 / S07 / G6)',
+    ids: ['byd-seal', 'byd-sealion-7', 'deepal-s07', 'xpeng-g6'],
+  },
+  {
+    label: 'พรีเมียม 1.2–1.8 ล้าน (Model 3 / Model Y / Hyptec HT / IONIQ 5)',
+    ids: ['tesla-model-3-highland', 'tesla-model-y', 'gac-hyptec-ht', 'hyundai-ioniq-5'],
+  },
 ];
 
 interface CompareRowDef {
@@ -44,15 +72,78 @@ interface CompareRowDef {
   render: (car: EnrichedEVModel) => React.ReactNode;
 }
 
+type AngleKey = keyof EVModel['images'];
+
+const ANGLE_TABS: {
+  id: AngleKey;
+  label: string;
+  idx: number;
+  schematicKey?: SchematicAngleKey;
+}[] = [
+  { id: 'front', label: 'ด้านหน้า', idx: 0 },
+  { id: 'side', label: 'ด้านข้าง', idx: 1 },
+  { id: 'rear', label: 'ด้านหลัง', idx: 2 },
+  { id: 'hoodOpen', label: 'เปิดกระโปรงหน้า', idx: 3, schematicKey: 'hoodOpen' },
+  { id: 'dashboard', label: 'ห้องขับ', idx: 4 },
+  { id: 'centerConsole', label: 'คอนโซลกลาง', idx: 5, schematicKey: 'centerConsole' },
+  { id: 'rearSeats', label: 'เบาะหลัง', idx: 6 },
+  { id: 'rearToFront', label: 'หลังไปหน้า', idx: 7, schematicKey: 'rearToFront' },
+  { id: 'trunkOpen', label: 'เปิดท้าย', idx: 8 },
+];
+
+function BinaryBadge({ item }: { item: BinaryFeatureItem | undefined }) {
+  if (!item) return <span className="text-slate-400">-</span>;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {item.has ? (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-800">
+          <Check className="w-3.5 h-3.5" />
+          <span>มี</span>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-500">
+          <X className="w-3.5 h-3.5" />
+          <span>ไม่มี</span>
+        </span>
+      )}
+      {item.shortNote && (
+        <span className="text-xs text-slate-600 font-medium tabular-nums">({item.shortNote})</span>
+      )}
+    </div>
+  );
+}
+
+const BINARY_FEATURE_ROWS: { id: string; label: string }[] = [
+  { id: 'frunk', label: 'ช่องเก็บของหน้า (Frunk)' },
+  { id: 'power-tailgate', label: 'ฝาท้ายไฟฟ้า' },
+  { id: 'glass-roof', label: 'หลังคากระจก / ซันรูฟ' },
+  { id: 'roof-shade', label: 'ม่านบังแดดหลังคาไฟฟ้า' },
+  { id: 'rear-wiper', label: 'ใบปัดน้ำฝนหลัง' },
+  { id: 'rear-ac', label: 'ช่องแอร์ด้านหลัง' },
+  { id: 'ventilated-seats', label: 'เบาะเป่าลมระบายอากาศ' },
+  { id: 'glovebox', label: 'เก๊ะเก็บของฝั่งคนนั่งหน้า' },
+  { id: 'manual-vents', label: 'ช่องแอร์ปรับมือได้ (ไม่จิ้มจอ)' },
+  { id: 'carplay', label: 'Apple CarPlay / Android Auto' },
+  { id: 'camera-360', label: 'กล้องมองรอบคัน 360°' },
+  { id: 'dashcam-ready', label: 'กล้องบันทึกในตัว / USB กระจกหลัง' },
+  { id: 'auto-park', label: 'ระบบช่วยถอยจอดอัตโนมัติ' },
+  { id: 'adas', label: 'ระบบช่วยขับ ADAS L2' },
+  { id: 'push-start', label: 'ปุ่มกดสตาร์ท' },
+  { id: 'turn-stalk', label: 'ก้านไฟเลี้ยวปกติที่คอพวงมาลัย' },
+  { id: 'v2l', label: 'จ่ายไฟนอกรถ 220V (V2L)' },
+  { id: 'free-wallbox', label: 'แถมฟรีตู้ไฟชาร์จบ้าน (Wallbox)' },
+];
+
 export function CompareView({
   compareIds,
   onSetCompareIds,
   onOpenDetail,
   onOpenLightbox,
 }: CompareViewProps) {
-  const [photoAngle, setPhotoAngle] = useState<'front' | 'rear' | 'dashboard' | 'rearSeats' | 'trunkOpen'>('front');
+  const [photoAngle, setPhotoAngle] = useState<AngleKey>('front');
   const [isPhotoBarCompact, setIsPhotoBarCompact] = useState(false);
   const [showDiffOnly, setShowDiffOnly] = useState(false);
+  const [activeGroupFilter, setActiveGroupFilter] = useState<string>('quick');
   const [addModelId, setAddModelId] = useState('');
 
   // Keep horizontal scroll perfectly synced between the sticky photo strip and the spec table body
@@ -96,23 +187,20 @@ export function CompareView({
     onSetCompareIds(compareIds.filter((item) => item !== id));
   };
 
-  const angleTabs: {
-    id: 'front' | 'rear' | 'dashboard' | 'rearSeats' | 'trunkOpen';
-    label: string;
-    idx: number;
-  }[] = [
-    { id: 'front', label: 'ด้านหน้า', idx: 0 },
-    { id: 'rear', label: 'ด้านหลัง', idx: 1 },
-    { id: 'dashboard', label: 'ห้องโดยสาร', idx: 2 },
-    { id: 'rearSeats', label: 'เบาะหลัง', idx: 3 },
-    { id: 'trunkOpen', label: 'เปิดท้ายรถ', idx: 4 },
-  ];
+  const getBinaryItem = (car: EnrichedEVModel, id: string) =>
+    getBinaryFeatureMatrix(car).find((f) => f.id === id);
+
+  const getNuance = (car: EnrichedEVModel, id: string) =>
+    getImportantNuances(car).find((n) => n.id === id);
 
   const rows: CompareRowDef[] = [
+    // =========================================================================
+    // กลุ่ม 1: สมรรถนะ & ขนาดตัวถัง (12 ข้อ)
+    // =========================================================================
     {
       id: 'prices',
-      group: 'ราคาและแหล่งผลิต',
-      label: 'ราคาแยกทุกรุ่นย่อย (2026)',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'ราคารุ่นย่อย (2026)',
       getCompareKey: (car) => String(parseEVMetrics(car).minPromoPrice),
       winDirection: 'lower',
       winLabel: 'ราคาเริ่มถูกสุด',
@@ -138,47 +226,30 @@ export function CompareView({
     },
     {
       id: 'body-origin',
-      group: 'ราคาและแหล่งผลิต',
-      label: 'ประเภทตัวถัง & แหล่งผลิต',
-      getCompareKey: (car) => `${car.bodyType}|${car.origin}`,
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'ทรงรถ แหล่งผลิต & ศูนย์บริการ',
+      getCompareKey: (car) => `${car.bodyType}|${car.origin}|${getEVComputedMeta(car).tierLevel}`,
       render: (car) => (
-        <div>
-          <p className="font-semibold text-[#0F172A]">{car.bodyType}</p>
-          <p className="text-slate-600 mt-0.5">{car.origin}</p>
+        <div className="space-y-0.5">
+          <p className="font-bold text-[#0F172A]">{car.bodyType}</p>
+          <p className="text-xs text-slate-600">{car.origin}</p>
+          <p className="text-xs font-semibold text-[#1E3A8A]">{car.tier}</p>
         </div>
       ),
     },
     {
-      id: 'service-tier',
-      group: 'ราคาและแหล่งผลิต',
-      label: 'ระดับความน่าเชื่อถือศูนย์บริการ',
-      getCompareKey: (car) => getEVComputedMeta(car).tierLevel,
-      render: (car) => {
-        const meta = getEVComputedMeta(car);
-        const cls =
-          meta.tierLevel === 'Tier 1'
-            ? 'text-emerald-800'
-            : meta.tierLevel === 'Tier 2'
-              ? 'text-[#1E3A8A]'
-              : meta.tierLevel === 'Tier 3'
-                ? 'text-amber-800'
-                : 'text-red-700';
-        return <span className={`font-semibold ${cls}`}>{car.tier}</span>;
-      },
-    },
-    {
       id: 'dimensions',
-      group: 'มิติตัวถังและพื้นที่',
-      label: 'กว้าง × ยาว × สูง',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'ขนาดตัวถัง (กว้าง × ยาว × สูง)',
       getCompareKey: (car) => {
         const m = parseEVMetrics(car);
         return `${m.widthMm}x${m.lengthMm}x${m.heightMm}`;
       },
-      render: (car) => <span className="tabular-nums">{car.dimensions.w_l_h}</span>,
+      render: (car) => <span className="font-semibold tabular-nums">{car.dimensions.w_l_h}</span>,
     },
     {
       id: 'wheelbase-turn',
-      group: 'มิติตัวถังและพื้นที่',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
       label: 'ระยะฐานล้อ / วงเลี้ยว',
       getCompareKey: (car) => `${car.dimensions.wheelbase}|${car.dimensions.turningRadius}`,
       winDirection: 'lower',
@@ -192,51 +263,84 @@ export function CompareView({
     },
     {
       id: 'clearance',
-      group: 'มิติตัวถังและพื้นที่',
-      label: 'ระยะต่ำสุดใต้ท้องรถ',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'ความสูงใต้ท้องรถ (Ground Clearance)',
       getCompareKey: (car) => String(parseEVMetrics(car).groundClearanceMm),
       winDirection: 'higher',
       winLabel: 'ใต้ท้องสูงสุด',
       getScore: (car) => parseEVMetrics(car).groundClearanceMm,
-      render: (car) => <span className="tabular-nums">{car.dimensions.groundClearance}</span>,
+      render: (car) => <span className="font-semibold tabular-nums">{car.dimensions.groundClearance}</span>,
     },
     {
-      id: 'seating',
-      group: 'มิติตัวถังและพื้นที่',
-      label: 'จำนวนที่นั่ง',
-      getCompareKey: (car) => car.dimensions.seating.trim(),
-      render: (car) => car.dimensions.seating,
+      id: 'cabin-footwell',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'ความยาวที่วางขา & ที่วางเท้าเบาะหลัง (Legroom)',
+      getCompareKey: (car) => `${getCabinSpaceMetrics(car).rearLegroomCm}|${getCabinSpaceMetrics(car).footwellWidthCm}`,
+      winDirection: 'higher',
+      winLabel: 'วางขาหลังยาวสุด',
+      getScore: (car) => getCabinSpaceMetrics(car).rearLegroomCm,
+      render: (car) => {
+        const cm = getCabinSpaceMetrics(car);
+        return (
+          <div className="space-y-1 text-xs tabular-nums">
+            <p className="font-extrabold text-[#1E3A8A]">
+              ยาววางขา ~{cm.rearLegroomCm} ซม. (เข่าเหลือ ~{cm.rearKneeRoomCm} ซม.)
+            </p>
+            <p className="font-semibold text-[#0F172A]">
+              ที่วางเท้ากว้าง ~{cm.footwellWidthCm} × ลึก ~{cm.footwellDepthCm} ซม.
+            </p>
+            <p className="text-slate-600">
+              {cm.floorLabel} · {cm.canTuckFeetUnderFrontSeat ? 'สอดปลายเท้าใต้เบาะหน้าได้' : 'ช่องสอดปลายเท้าตื้น'}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'trunk',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'จำนวนที่นั่ง & ความจุท้ายรถ',
+      getCompareKey: (car) => String(parseEVMetrics(car).trunkLiters ?? car.rearAndCargo.trunkCapacity),
+      winDirection: 'higher',
+      winLabel: 'ท้ายจุเยอะสุด',
+      getScore: (car) => parseEVMetrics(car).trunkLiters,
+      render: (car) => (
+        <div className="space-y-0.5 tabular-nums">
+          <p className="font-bold text-[#0F172A]">{car.rearAndCargo.trunkCapacity}</p>
+          <p className="text-xs text-slate-600">{car.dimensions.seating}</p>
+        </div>
+      ),
     },
     {
       id: 'drivetrain',
-      group: 'สมรรถนะและแบตเตอรี่',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
       label: 'ระบบขับเคลื่อน & ช่วงล่าง',
       getCompareKey: (car) => car.powerAndBattery.drivetrain.trim(),
       render: (car) => car.powerAndBattery.drivetrain,
     },
     {
       id: 'power',
-      group: 'สมรรถนะและแบตเตอรี่',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
       label: 'พละกำลัง / แรงบิด',
       getCompareKey: (car) => car.powerAndBattery.powerTorque.trim(),
       winDirection: 'higher',
       winLabel: 'แรงม้าสูงสุด',
       getScore: (car) => parseEVMetrics(car).horsepower,
-      render: (car) => <span className="font-semibold tabular-nums">{car.powerAndBattery.powerTorque}</span>,
+      render: (car) => <span className="font-bold tabular-nums">{car.powerAndBattery.powerTorque}</span>,
     },
     {
       id: 'accel',
-      group: 'สมรรถนะและแบตเตอรี่',
-      label: 'อัตราเร่ง & ความเร็วสูงสุด',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'อัตราเร่ง 0–100 & ความเร็วสูงสุด',
       getCompareKey: (car) => car.powerAndBattery.accelTopSpeed.trim(),
       winDirection: 'lower',
       winLabel: '0–100 ไวสุด',
       getScore: (car) => parseEVMetrics(car).accel0to100Sec,
-      render: (car) => <span className="tabular-nums">{car.powerAndBattery.accelTopSpeed}</span>,
+      render: (car) => <span className="font-semibold tabular-nums">{car.powerAndBattery.accelTopSpeed}</span>,
     },
     {
       id: 'battery',
-      group: 'สมรรถนะและแบตเตอรี่',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
       label: 'ความจุแบตเตอรี่',
       getCompareKey: (car) => String(parseEVMetrics(car).batteryKwh),
       winDirection: 'higher',
@@ -246,96 +350,209 @@ export function CompareView({
     },
     {
       id: 'range',
-      group: 'สมรรถนะและแบตเตอรี่',
-      label: 'ระยะทางวิ่งใช้งานจริง',
+      group: 'สมรรถนะ & ขนาดตัวถัง',
+      label: 'ระยะวิ่งจริง (เมือง / ทางไกล)',
       getCompareKey: (car) => String(parseEVMetrics(car).realHighwayRangeKm),
       winDirection: 'higher',
       winLabel: 'วิ่งจริงไกลสุด',
       getScore: (car) => parseEVMetrics(car).realHighwayRangeKm,
-      render: (car) => <span className="font-semibold text-[#1E3A8A] tabular-nums">{car.powerAndBattery.realRange}</span>,
+      render: (car) => <span className="font-bold text-[#1E3A8A] tabular-nums">{car.powerAndBattery.realRange}</span>,
     },
+
+    // =========================================================================
+    // กลุ่ม 2: การชาร์จบ้าน & ข้างนอก (4 ข้อ — กี่นาที กี่บาท ชัดเจน)
+    // =========================================================================
     {
-      id: 'charging',
-      group: 'สมรรถนะและแบตเตอรี่',
-      label: 'ความเร็วชาร์จ DC / AC / V2L',
-      getCompareKey: (car) => car.powerAndBattery.charging.trim(),
+      id: 'charge-public-dc',
+      group: 'การชาร์จบ้าน & ข้างนอก',
+      label: 'ชาร์จข้างนอก (ตู้เร็ว DC): กี่นาที / กี่บาท',
+      getCompareKey: (car) => `${getChargingSummary(car).dcPeakKw}|${getChargingSummary(car).dcTimeText}`,
       winDirection: 'higher',
       winLabel: 'ชาร์จ DC ไวสุด',
       getScore: (car) => {
-        const m = parseEVMetrics(car);
-        return m.supportsDcFastCharge ? m.maxDcKw : null;
+        const c = getChargingSummary(car);
+        return c.supportsDc ? c.dcPeakKw : null;
       },
-      render: (car) => <span className="tabular-nums">{car.powerAndBattery.charging}</span>,
+      render: (car) => {
+        const c = getChargingSummary(car);
+        if (!c.supportsDc) {
+          return <span className="font-bold text-amber-800">ไม่รองรับ DC (ชาร์จไฟบ้าน AC เท่านั้น)</span>;
+        }
+        return (
+          <div className="space-y-1 tabular-nums">
+            <p className="font-extrabold text-[#1E3A8A]">
+              สูงสุด {c.dcPeakKw} kW · {c.dcTimeText}
+            </p>
+            <p className="text-xs text-slate-700">
+              ค่าไฟตู้ DC: 20–80% ~<strong>{c.dcCost20To80Baht} บ.</strong> · เต็ม ~{c.dcCostFullBaht} บ.
+            </p>
+          </div>
+        );
+      },
     },
     {
-      id: 'rear-seats',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'เบาะหลัง (พับเบาะ/สอดเท้า/แอร์หลัง)',
-      getCompareKey: (car) => car.rearAndCargo.rearSeats.trim(),
-      render: (car) => car.rearAndCargo.rearSeats,
+      id: 'charge-home-ac',
+      group: 'การชาร์จบ้าน & ข้างนอก',
+      label: 'ชาร์จที่บ้าน (ไฟ AC): กี่นาที / กี่บาท',
+      getCompareKey: (car) => `${getChargingSummary(car).homeAcKw}|${getChargingSummary(car).home20To80Minutes}`,
+      winDirection: 'lower',
+      winLabel: 'ชาร์จบ้านจบไวสุด',
+      getScore: (car) => getChargingSummary(car).home20To80Minutes,
+      render: (car) => {
+        const c = getChargingSummary(car);
+        return (
+          <div className="space-y-1 tabular-nums">
+            <p className="font-extrabold text-emerald-800">
+              รับไฟ {c.homeAcKw} kW · 20–80% {c.home20To80Text}
+            </p>
+            <p className="text-xs text-slate-700">
+              0–100% {c.homeFullText}
+            </p>
+            <p className="text-xs font-semibold text-slate-800">
+              TOU ~{c.homeTou20To80Baht} บ. (เต็ม ~{c.homeTouFullBaht} บ.) · ปกติ ~{c.homeNormal20To80Baht} บ.
+            </p>
+          </div>
+        );
+      },
     },
     {
-      id: 'trunk',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'ความจุท้ายรถ',
-      getCompareKey: (car) => String(parseEVMetrics(car).trunkLiters ?? car.rearAndCargo.trunkCapacity),
-      winDirection: 'higher',
-      winLabel: 'จุท้ายเยอะสุด',
-      getScore: (car) => parseEVMetrics(car).trunkLiters,
-      render: (car) => <span className="tabular-nums">{car.rearAndCargo.trunkCapacity}</span>,
+      id: 'charge-port-wallbox',
+      group: 'การชาร์จบ้าน & ข้างนอก',
+      label: 'Wallbox & ตำแหน่งฝาชาร์จ',
+      getCompareKey: (car) =>
+        `${car.deep30Audit.homeCharging.isWallboxIncludedFree}|${car.deep30Audit.homeCharging.chargePortShortBadge}`,
+      render: (car) => {
+        const hc = car.deep30Audit.homeCharging;
+        return (
+          <div className="space-y-1 text-xs">
+            <p className={`font-bold ${hc.isWallboxIncludedFree ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {hc.isWallboxIncludedFree ? 'มี Wallbox แถมฟรี' : 'ไม่มีแถม (ซื้อ Wallbox เพิ่ม)'}
+            </p>
+            <p className="text-slate-700">ฝาชาร์จ: {hc.chargePortShortBadge}</p>
+          </div>
+        );
+      },
     },
     {
-      id: 'tailgate',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'ฝาท้ายไฟฟ้า / ฝากระโปรงหน้า / Frunk',
-      getCompareKey: (car) => car.rearAndCargo.tailgateAndHood.trim(),
-      render: (car) => car.rearAndCargo.tailgateAndHood,
+      id: 'dc-curve-detail',
+      group: 'การชาร์จบ้าน & ข้างนอก',
+      label: 'กราฟชาร์จ DC จริง (10–80% vs 80–100%)',
+      getCompareKey: (car) => getNuance(car, 'dc-curve')?.detail ?? '',
+      render: (car) => (
+        <p className="text-xs text-slate-700 leading-relaxed">
+          {getNuance(car, 'dc-curve')?.detail ?? car.powerAndBattery.charging}
+        </p>
+      ),
+    },
+
+    // =========================================================================
+    // กลุ่ม 3: ฟีเจอร์ (มี / ไม่มี) — 18 รายการ อ่านจบในพริบตา
+    // =========================================================================
+    ...BINARY_FEATURE_ROWS.map((feat): CompareRowDef => ({
+      id: `bin-${feat.id}`,
+      group: 'ฟีเจอร์ (มี / ไม่มี)',
+      label: feat.label,
+      getCompareKey: (car) => {
+        const item = getBinaryItem(car, feat.id);
+        return item ? `${item.has ? '1' : '0'}|${item.shortNote ?? ''}` : '-';
+      },
+      render: (car) => <BinaryBadge item={getBinaryItem(car, feat.id)} />,
+    })),
+
+    // =========================================================================
+    // กลุ่ม 4: จุดใช้งานจริงที่สำคัญ (เฉพาะเรื่องสำคัญ ไม่มีน้ำ)
+    // =========================================================================
+    {
+      id: 'imp-suspension',
+      group: 'จุดใช้งานจริงที่สำคัญ',
+      label: 'ช่วงล่าง & ฟีลลิ่งการขับขี่จริง',
+      getCompareKey: (car) => getNuance(car, 'suspension-drive')?.detail ?? '',
+      render: (car) => (
+        <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+          {getNuance(car, 'suspension-drive')?.detail}
+        </p>
+      ),
     },
     {
-      id: 'screens',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'จอกลาง & CarPlay / Android Auto',
-      getCompareKey: (car) => car.cabinAndTech.screens.trim(),
-      render: (car) => car.cabinAndTech.screens,
+      id: 'imp-adas',
+      group: 'จุดใช้งานจริงที่สำคัญ',
+      label: 'ระบบช่วยขับ ADAS & โหมดขับขี่',
+      getCompareKey: (car) => getNuance(car, 'adas-feel')?.detail ?? '',
+      render: (car) => (
+        <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+          {getNuance(car, 'adas-feel')?.detail}
+        </p>
+      ),
     },
     {
-      id: 'roof',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'หลังคากระจก / ม่านไฟฟ้า / กระจกมองข้าง',
-      getCompareKey: (car) => car.cabinAndTech.roofAndMirrors.trim(),
-      render: (car) => car.cabinAndTech.roofAndMirrors,
+      id: 'imp-clearance',
+      group: 'จุดใช้งานจริงที่สำคัญ',
+      label: 'ใต้ท้องรถ วงเลี้ยว & ทางลาดห้างชัน',
+      getCompareKey: (car) => getNuance(car, 'clearance-ramp')?.detail ?? '',
+      render: (car) => (
+        <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+          {getNuance(car, 'clearance-ramp')?.detail}
+        </p>
+      ),
     },
     {
-      id: 'seats-steering',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'พวงมาลัย / เบาะไฟฟ้า / เบาะเป่าลม',
-      getCompareKey: (car) => car.cabinAndTech.seatsAndSteering.trim(),
-      render: (car) => car.cabinAndTech.seatsAndSteering,
+      id: 'imp-dashcam-app',
+      group: 'จุดใช้งานจริงที่สำคัญ',
+      label: 'กล้องรอบคัน USB กล้องหน้ารถ & แอปมือถือ',
+      getCompareKey: (car) => getNuance(car, 'dashcam-app')?.detail ?? '',
+      render: (car) => (
+        <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+          {getNuance(car, 'dashcam-app')?.detail}
+        </p>
+      ),
     },
     {
-      id: 'ports',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'แท่นชาร์จไร้สาย & พอร์ต USB',
-      getCompareKey: (car) => car.cabinAndTech.chargingPorts.trim(),
-      render: (car) => car.cabinAndTech.chargingPorts,
+      id: 'imp-bugs',
+      group: 'จุดใช้งานจริงที่สำคัญ',
+      label: 'ประวัติบั๊กที่เคยพบ & การแก้ไขโฉม 2026',
+      getCompareKey: (car) => getNuance(car, 'bugs-fixes')?.detail ?? '',
+      render: (car) => (
+        <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+          {getNuance(car, 'bugs-fixes')?.detail}
+        </p>
+      ),
     },
     {
-      id: 'camera-app',
-      group: 'เบาะหลัง ท้ายรถ และออปชัน',
-      label: 'กล้อง 360° / ถอยจอดอัตโนมัติ / แอป',
-      getCompareKey: (car) => car.cabinAndTech.cameraAndApp.trim(),
-      render: (car) => car.cabinAndTech.cameraAndApp,
+      id: 'imp-care',
+      group: 'จุดใช้งานจริงที่สำคัญ',
+      label: 'ค่ายาง ประกันชั้น 1 & เช็กระยะ 5 ปี (ย่อ)',
+      getCompareKey: (car) => car.deep30Audit.items[6]?.shortLabel ?? '',
+      render: (car) => (
+        <div className="space-y-1 text-xs text-slate-700 tabular-nums">
+          <p>
+            <strong className="text-slate-900">ยาง 4 เส้น: </strong>
+            {car.deep30Audit.items[6]?.shortLabel}
+          </p>
+          <p>
+            <strong className="text-slate-900">ประกันชั้น 1: </strong>
+            {car.deep30Audit.items[7]?.shortLabel}
+          </p>
+          <p>
+            <strong className="text-slate-900">เช็กระยะ 5 ปี: </strong>
+            {car.deep30Audit.items[8]?.shortLabel}
+          </p>
+        </div>
+      ),
     },
+
+    // =========================================================================
+    // กลุ่ม 5: ข้อดี · ข้อเสีย (2 ข้อ)
+    // =========================================================================
     {
       id: 'pros',
-      group: 'รีวิวจากผู้ใช้จริง',
-      label: 'ข้อดีจริง',
+      group: 'ข้อดี · ข้อเสีย',
+      label: 'ข้อดี (ครบ 10 ข้อไม่ซ้ำประเด็น)',
       getCompareKey: (car) => car.id + '-pros',
       render: (car) => (
-        <ul className="space-y-1.5">
+        <ul className="space-y-1.5 text-xs sm:text-[13px]">
           {car.reviewsAndAudit.pros.map((item, idx) => (
             <li key={idx} className="flex gap-1.5">
-              <span className="text-emerald-700 font-bold shrink-0">+</span>
+              <span className="text-emerald-700 font-bold shrink-0 tabular-nums">+{idx + 1}.</span>
               <span>{item}</span>
             </li>
           ))}
@@ -344,14 +561,14 @@ export function CompareView({
     },
     {
       id: 'cons',
-      group: 'รีวิวจากผู้ใช้จริง',
-      label: 'ข้อเสียจริงในไทย',
+      group: 'ข้อดี · ข้อเสีย',
+      label: 'ข้อเสียในไทย (ครบ 10 ข้อไม่ซ้ำประเด็น)',
       getCompareKey: (car) => car.id + '-cons',
       render: (car) => (
-        <ul className="space-y-1.5">
+        <ul className="space-y-1.5 text-xs sm:text-[13px]">
           {car.reviewsAndAudit.consThai.map((item, idx) => (
             <li key={idx} className="flex gap-1.5">
-              <span className="text-red-600 font-bold shrink-0">−</span>
+              <span className="text-red-600 font-bold shrink-0 tabular-nums">−{idx + 1}.</span>
               <span>{item}</span>
             </li>
           ))}
@@ -360,21 +577,266 @@ export function CompareView({
     },
   ];
 
-  // Determine differing rows for "Show Differences Only" toggle
-  const rowDiffFlags = rows.map((row) => {
+  // Ultra-concise 14-row quick-scan table: performance + size + cabin + charging minutes/baht + binary features
+  const quickRows: CompareRowDef[] = [
+    {
+      id: 'q-price',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ราคาเริ่มต้น (2026)',
+      getCompareKey: (car) => String(parseEVMetrics(car).minPromoPrice),
+      winDirection: 'lower',
+      winLabel: 'ราคาเริ่มถูกสุด',
+      getScore: (car) => parseEVMetrics(car).minPromoPrice,
+      render: (car) => {
+        const meta = getEVComputedMeta(car);
+        return (
+          <div className="tabular-nums">
+            <p className="text-base font-extrabold text-[#D97706]">{formatTHB(meta.minPromoPrice)}</p>
+            {car.trims.length > 1 && (
+              <p className="text-xs text-slate-500">มี {car.trims.length} รุ่นย่อย (สูงสุด {formatTHB(meta.maxPromoPrice)})</p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-range',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ระยะวิ่งจริง / แบตเตอรี่',
+      getCompareKey: (car) => String(parseEVMetrics(car).realHighwayRangeKm),
+      winDirection: 'higher',
+      winLabel: 'วิ่งจริงไกลสุด',
+      getScore: (car) => parseEVMetrics(car).realHighwayRangeKm,
+      render: (car) => (
+        <span className="font-bold text-[#1E3A8A] tabular-nums">
+          {getShortRealRange(car)} · {getConciseEVSummary(car).batteryShort}
+        </span>
+      ),
+    },
+    {
+      id: 'q-power-accel',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'สมรรถนะ (แรงม้า / 0–100 / ขับเคลื่อน)',
+      getCompareKey: (car) => String(parseEVMetrics(car).horsepower),
+      winDirection: 'higher',
+      winLabel: 'แรงสุด',
+      getScore: (car) => parseEVMetrics(car).horsepower,
+      render: (car) => {
+        const meta = getEVComputedMeta(car);
+        const m = parseEVMetrics(car);
+        const s = getConciseEVSummary(car);
+        return (
+          <div className="tabular-nums">
+            <p className="font-bold text-[#0F172A]">
+              {meta.maxHorsepower} hp{m.torqueNm ? ` / ${m.torqueNm} Nm` : ''} ({meta.isAWD ? 'AWD' : meta.isRWD ? 'RWD' : 'FWD'})
+            </p>
+            <p className="text-xs text-slate-600">
+              0–100: {s.accelShort}{s.topSpeedShort ? ` · สูงสุด ${s.topSpeedShort}` : ''}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-size-clearance',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ขนาดรถ / ความสูงใต้ท้องรถ',
+      getCompareKey: (car) => String(parseEVMetrics(car).groundClearanceMm),
+      winDirection: 'higher',
+      winLabel: 'ใต้ท้องสูงสุด',
+      getScore: (car) => parseEVMetrics(car).groundClearanceMm,
+      render: (car) => {
+        const m = parseEVMetrics(car);
+        return (
+          <div className="tabular-nums">
+            <p className="font-bold text-[#0F172A]">
+              ยาว {(m.lengthMm / 1000).toFixed(2)} ม. × กว้าง {(m.widthMm / 1000).toFixed(2)} ม. × สูง {(m.heightMm / 1000).toFixed(2)} ม.
+            </p>
+            <p className="text-xs text-slate-600">
+              ใต้ท้อง {m.groundClearanceMm} มม.{m.turningRadiusM ? ` · วงเลี้ยว ${m.turningRadiusM} ม.` : ''}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-footwell',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ความยาวที่วางขา & ที่วางเท้าเบาะหลัง (Legroom)',
+      getCompareKey: (car) => `${getCabinSpaceMetrics(car).rearLegroomCm}|${getCabinSpaceMetrics(car).footwellWidthCm}`,
+      winDirection: 'higher',
+      winLabel: 'วางขาหลังยาวสุด',
+      getScore: (car) => getCabinSpaceMetrics(car).rearLegroomCm,
+      render: (car) => {
+        const cm = getCabinSpaceMetrics(car);
+        return (
+          <div className="tabular-nums">
+            <p className="font-extrabold text-[#1E3A8A]">
+              ยาววางขา ~{cm.rearLegroomCm} ซม. (เข่า ~{cm.rearKneeRoomCm} ซม.)
+            </p>
+            <p className="text-xs text-slate-600">
+              วางเท้ากว้าง ~{cm.footwellWidthCm} × ลึก ~{cm.footwellDepthCm} ซม. · {cm.canTuckFeetUnderFrontSeat ? 'สอดเท้าได้' : 'ช่องเท้าตื้น'}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-dc',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ชาร์จข้างนอก DC (กี่นาที / กี่บาท)',
+      getCompareKey: (car) => getConciseEVSummary(car).dcFullShort,
+      winDirection: 'higher',
+      winLabel: 'ชาร์จ DC ไวสุด',
+      getScore: (car) => {
+        const c = getChargingSummary(car);
+        return c.supportsDc ? c.dcPeakKw : null;
+      },
+      render: (car) => {
+        const c = getChargingSummary(car);
+        return (
+          <div className="tabular-nums">
+            <p className={`font-extrabold ${c.supportsDc ? 'text-[#1E3A8A]' : 'text-amber-700'}`}>
+              {c.supportsDc ? `${c.dcPeakKw} kW · ${c.dcTimeText}` : 'ไม่รองรับ DC (AC เท่านั้น)'}
+            </p>
+            {c.supportsDc && (
+              <p className="text-xs text-slate-600 mt-0.5">
+                ค่าไฟ 20–80% ~{c.dcCost20To80Baht} บ. (เต็ม ~{c.dcCostFullBaht} บ.)
+              </p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-home-ac',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ชาร์จที่บ้าน AC (กี่นาที / กี่บาท)',
+      getCompareKey: (car) => String(getChargingSummary(car).home20To80Minutes),
+      winDirection: 'lower',
+      winLabel: 'ชาร์จบ้านจบไวสุด',
+      getScore: (car) => getChargingSummary(car).home20To80Minutes,
+      render: (car) => {
+        const c = getChargingSummary(car);
+        return (
+          <div className="tabular-nums">
+            <p className="font-bold text-emerald-800">
+              {c.homeAcKw} kW · 20–80% {c.home20To80Text}
+            </p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              TOU ~{c.homeTou20To80Baht} บ. (เต็ม ~{c.homeTouFullBaht} บ.) · ปกติ ~{c.homeNormal20To80Baht} บ.
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-trunk-frunk',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ท้ายรถ & ช่องเก็บของหน้า (Frunk)',
+      getCompareKey: (car) => String(parseEVMetrics(car).trunkLiters ?? car.rearAndCargo.trunkCapacity),
+      winDirection: 'higher',
+      winLabel: 'ท้ายจุเยอะสุด',
+      getScore: (car) => parseEVMetrics(car).trunkLiters,
+      render: (car) => {
+        const s = getConciseEVSummary(car);
+        return (
+          <div className="space-y-1 tabular-nums">
+            <p className="font-bold text-[#0F172A]">{s.trunkShort}</p>
+            <BinaryBadge item={getBinaryItem(car, 'frunk')} />
+          </div>
+        );
+      },
+    },
+    {
+      id: 'q-rear-ac',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ช่องแอร์ด้านหลัง',
+      getCompareKey: (car) => String(getBinaryItem(car, 'rear-ac')?.has ?? false),
+      render: (car) => <BinaryBadge item={getBinaryItem(car, 'rear-ac')} />,
+    },
+    {
+      id: 'q-roof-shade',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ม่านบังแดดหลังคาไฟฟ้า',
+      getCompareKey: (car) => `${getBinaryItem(car, 'roof-shade')?.has}|${getBinaryItem(car, 'roof-shade')?.shortNote ?? ''}`,
+      render: (car) => <BinaryBadge item={getBinaryItem(car, 'roof-shade')} />,
+    },
+    {
+      id: 'q-tailgate',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ฝาท้ายไฟฟ้า',
+      getCompareKey: (car) => String(getBinaryItem(car, 'power-tailgate')?.has ?? false),
+      render: (car) => <BinaryBadge item={getBinaryItem(car, 'power-tailgate')} />,
+    },
+    {
+      id: 'q-carplay',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'CarPlay / Android Auto',
+      getCompareKey: (car) => String(getBinaryItem(car, 'carplay')?.has ?? false),
+      render: (car) => <BinaryBadge item={getBinaryItem(car, 'carplay')} />,
+    },
+    {
+      id: 'q-v2l',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'จ่ายไฟนอกรถ 220V (V2L)',
+      getCompareKey: (car) => `${getBinaryItem(car, 'v2l')?.has}|${getBinaryItem(car, 'v2l')?.shortNote ?? ''}`,
+      render: (car) => <BinaryBadge item={getBinaryItem(car, 'v2l')} />,
+    },
+    {
+      id: 'q-verdict',
+      group: 'สรุปสเปคไว 14 ข้อสำคัญ',
+      label: 'ข้อดี · ข้อเสียหลัก',
+      getCompareKey: (car) => car.id,
+      render: (car) => {
+        const s = getConciseEVSummary(car);
+        return (
+          <div className="space-y-1 text-xs sm:text-[13px]">
+            <p className="text-slate-800">
+              <strong className="text-emerald-700">ข้อดี: </strong>
+              {s.shortPro}
+            </p>
+            <p className="text-slate-700">
+              <strong className="text-amber-700">ข้อเสีย: </strong>
+              {s.shortCon}
+            </p>
+          </div>
+        );
+      },
+    },
+  ];
+
+  // Clean zero-bloat category filter tabs
+  const categoryFilterOptions: { id: string; label: string }[] = [
+    { id: 'quick', label: 'สรุปสเปคไว 14 ข้อ (แนะนำ)' },
+    { id: 'สมรรถนะ & ขนาดตัวถัง', label: 'สมรรถนะ & ขนาด (12)' },
+    { id: 'การชาร์จบ้าน & ข้างนอก', label: 'เวลาชาร์จ & ค่าไฟ (4)' },
+    { id: 'ฟีเจอร์ (มี / ไม่มี)', label: 'ฟีเจอร์ มี/ไม่มี (18)' },
+    { id: 'จุดใช้งานจริงที่สำคัญ', label: 'จุดใช้งานสำคัญ (6)' },
+    { id: 'ข้อดี · ข้อเสีย', label: 'ข้อดี · ข้อเสีย' },
+    { id: 'all', label: `ดูครบทั้งหมด (${rows.length} ข้อ)` },
+  ];
+
+  const activeSourceRows = activeGroupFilter === 'quick' ? quickRows : rows;
+
+  const rowDiffFlags = activeSourceRows.map((row) => {
     if (selectedCars.length <= 1) return true;
     const keys = new Set(selectedCars.map((car) => row.getCompareKey(car)));
     return keys.size > 1;
   });
 
   const diffCount = rowDiffFlags.filter(Boolean).length;
-  const visibleRows = showDiffOnly ? rows.filter((_, i) => rowDiffFlags[i]) : rows;
+  const visibleRows = activeSourceRows.filter((row, i) => {
+    if (showDiffOnly && !rowDiffFlags[i]) return false;
+    if (activeGroupFilter === 'quick') return true;
+    if (activeGroupFilter !== 'all' && row.group !== activeGroupFilter) return false;
+    return true;
+  });
 
-  const currentAngleObj = angleTabs.find((t) => t.id === photoAngle) ?? angleTabs[0];
+  const currentAngleObj = ANGLE_TABS.find((t) => t.id === photoAngle) ?? ANGLE_TABS[0];
 
-  // Shared fixed column widths so the sticky photo strip aligns pixel-for-pixel with table columns
-  const labelColWidth = 190;
-  const carColMinWidth = 230;
+  const labelColWidth = 220;
+  const carColMinWidth = 250;
   const totalTableMinWidth = labelColWidth + selectedCars.length * carColMinWidth;
 
   return (
@@ -387,7 +849,7 @@ export function CompareView({
               เปรียบเทียบรถ EV ชนกัน (สูงสุด 4 รุ่น จากทั้งหมด {FULL_EV_CATALOG.length} รุ่น)
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              เทียบขนาดกับช่องจอดจริง กราฟแท่งสเปค แถบรูป 5 มุมแบบเลื่อนตามตอนอ่านสเปค และจำลองเวลาชาร์จทริปต่างจังหวัด
+              เทียบภาพ 9 มุม (รวมเปิดกระโปรงหน้า คอนโซลกลาง หลังไปหน้า) ผังที่วางเท้าห้องโดยสาร เวลาชาร์จบ้าน/นอกบ้าน และฟีเจอร์ มี/ไม่มี
             </p>
           </div>
 
@@ -445,7 +907,7 @@ export function CompareView({
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-4">
           <p className="text-base font-bold text-[#0F172A]">ยังไม่ได้เลือกรุ่นรถสำหรับเปรียบเทียบ</p>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
-            กดปุ่ม &ldquo;เปรียบเทียบ&rdquo; จากหน้าแค็ตตาล็อก เลือกรุ่นจากช่องด้านบน หรือเลือกชุดเปรียบเทียบยอดฮิตเพื่อดูสเปคชนกันสูงสุด 4 รุ่น
+            กดปุ่ม &ldquo;เทียบ&rdquo; จากหน้าแค็ตตาล็อก เลือกรุ่นจากช่องด้านบน หรือเลือกชุดเปรียบเทียบยอดฮิตเพื่อดูสเปคชนกันสูงสุด 4 รุ่น
           </p>
           <button
             type="button"
@@ -458,25 +920,21 @@ export function CompareView({
         </div>
       ) : (
         <>
-          {/* 1. Visual Scale Studio (Parking Bay 1:1 + Clearance/Trunk + Spec Bars & Winners) */}
-          <VisualScaleComparator cars={selectedCars} />
-
-          {/* 2. Diff-Aware Spec Table with Collapsible Sticky 5-Angle Photo Header */}
-          <section className="bg-white border border-slate-200 rounded-xl">
-            {/* STICKY HEADER BAR — stays pinned while scrolling down all spec rows! */}
-            <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 rounded-t-xl shadow-xs">
-              {/* Row A: Angle Switcher + Diff Toggle + Collapse Toggle */}
-              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 rounded-t-xl">
+          {/* 1. Diff-Aware Spec Table with Collapsible Sticky 9-Angle Photo Header */}
+          <section className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs">
+            <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 rounded-t-2xl shadow-2xs">
+              {/* Row A: 9-Angle Switcher + Diff Toggle + Collapse Toggle */}
+              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl">
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
-                  <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap mr-1 hidden sm:inline">
-                    มุมภาพ:
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap mr-1 hidden sm:inline">
+                    มุมภาพ (9 มุม):
                   </span>
-                  {angleTabs.map((tab) => (
+                  {ANGLE_TABS.map((tab) => (
                     <button
                       key={tab.id}
                       type="button"
                       onClick={() => setPhotoAngle(tab.id)}
-                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         photoAngle === tab.id
                           ? 'bg-[#1E3A8A] text-white'
                           : 'bg-white text-slate-600 border border-slate-200 hover:text-[#0F172A]'
@@ -492,7 +950,7 @@ export function CompareView({
                     <button
                       type="button"
                       onClick={() => setShowDiffOnly((v) => !v)}
-                      className={`px-2.5 py-1 inline-flex items-center gap-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                         showDiffOnly
                           ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -500,7 +958,9 @@ export function CompareView({
                     >
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       <span>
-                        {showDiffOnly ? `โชว์เฉพาะจุดต่าง (${diffCount}/${rows.length})` : 'โชว์เฉพาะจุดต่าง'}
+                        {showDiffOnly
+                          ? `โชว์เฉพาะจุดต่าง (${diffCount}/${activeSourceRows.length})`
+                          : 'โชว์เฉพาะจุดต่าง'}
                       </span>
                     </button>
                   )}
@@ -508,7 +968,7 @@ export function CompareView({
                   <button
                     type="button"
                     onClick={() => setIsPhotoBarCompact((v) => !v)}
-                    className="px-2.5 py-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className="px-3 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                     aria-expanded={!isPhotoBarCompact}
                   >
                     {isPhotoBarCompact ? (
@@ -526,6 +986,30 @@ export function CompareView({
                 </div>
               </div>
 
+              {/* Row A2: Quick Category Filter Tabs */}
+              <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <span className="text-xs font-bold text-slate-500 whitespace-nowrap mr-1">
+                  หมวดเทียบ:
+                </span>
+                {categoryFilterOptions.map((cat) => {
+                  const active = activeGroupFilter === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setActiveGroupFilter(cat.id)}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Row B: Horizontally Synced Sticky Car Columns */}
               <div
                 ref={stickyScrollRef}
@@ -539,24 +1023,22 @@ export function CompareView({
                     gridTemplateColumns: `${labelColWidth}px repeat(${selectedCars.length}, minmax(${carColMinWidth}px, 1fr))`,
                   }}
                 >
-                  {/* Left pinned corner cell */}
                   <div className="px-4 py-3 bg-[#F8FAFC] border-r border-slate-200 flex flex-col justify-between sticky left-0 z-20">
                     <div>
                       <p className="text-xs font-bold text-[#0F172A]">เปรียบเทียบสเปค</p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         {isPhotoBarCompact
                           ? `มุม: ${currentAngleObj.label}`
-                          : 'เลื่อนดูสเปคพร้อมสลับมุมภาพได้ทันที'}
+                          : 'สลับดูได้ครบทั้ง 9 มุมขณะเลื่อนตาราง'}
                       </p>
                     </div>
                     {!isPhotoBarCompact && (
                       <p className="text-[11px] text-[#1E3A8A] font-medium mt-2">
-                        คลิกที่รูปรถเพื่อขยายเต็มจอ 5 มุม
+                        คลิกที่รูปรถเพื่อขยายเต็มจอ 9 มุม
                       </p>
                     )}
                   </div>
 
-                  {/* Car Sticky Columns */}
                   {selectedCars.map((car, slotIdx) => {
                     const meta = getEVComputedMeta(car);
                     return (
@@ -567,7 +1049,6 @@ export function CompareView({
                         }`}
                       >
                         {isPhotoBarCompact ? (
-                          /* Compact sticky strip (ideal for mobile reading) */
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-[#0F172A] truncate">{car.name}</p>
@@ -596,7 +1077,6 @@ export function CompareView({
                             </div>
                           </div>
                         ) : (
-                          /* Full sticky photo card */
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-1.5">
                               <select
@@ -634,16 +1114,24 @@ export function CompareView({
                               type="button"
                               onClick={() => onOpenLightbox(car, currentAngleObj.idx)}
                               className="relative block w-full rounded-lg overflow-hidden border border-slate-200 cursor-zoom-in group"
-                              title="คลิกเพื่อขยายภาพเต็มจอ 5 มุม"
+                              title="คลิกเพื่อขยายภาพเต็มจอ 9 มุม"
                             >
                               <SmartCarImage
-                                src={car.images[photoAngle]}
+                                src={car.images[photoAngle] ?? ''}
                                 alt={`${car.name} — ${currentAngleObj.label}`}
                                 brand={car.brand}
                                 modelName={car.name}
                                 angleLabel={currentAngleObj.label}
-                                className="h-[104px] sm:h-[124px]"
+                                className="h-[112px] sm:h-[132px]"
                                 imgClassName="object-cover group-hover:scale-[1.03]"
+                                fallbackRender={
+                                  currentAngleObj.schematicKey ? (
+                                    <EVAngleSchematic
+                                      car={car}
+                                      angle={currentAngleObj.schematicKey}
+                                    />
+                                  ) : undefined
+                                }
                               />
                             </button>
 
@@ -669,20 +1157,19 @@ export function CompareView({
               </div>
             </div>
 
-            {/* SPEC COMPARISON ROWS — synced horizontal scroll */}
+            {/* SPEC COMPARISON ROWS */}
             <div
               ref={tableScrollRef}
               onScroll={() => handleSyncScroll('table')}
-              className="overflow-x-auto portal-scroll rounded-b-xl"
+              className="overflow-x-auto portal-scroll rounded-b-2xl"
             >
               <div
                 style={{ minWidth: `${totalTableMinWidth}px` }}
-                className="divide-y divide-slate-200 text-xs leading-relaxed"
+                className="divide-y divide-slate-200/90 text-[13.5px] sm:text-sm leading-relaxed"
               >
                 {visibleRows.map((row, idx) => {
                   const showGroupHeader = idx === 0 || visibleRows[idx - 1].group !== row.group;
 
-                  // Compute best-in-row winner highlight when 2+ cars are compared
                   let bestScore: number | null = null;
                   if (selectedCars.length > 1 && row.getScore && row.winDirection) {
                     const scores = selectedCars
@@ -698,14 +1185,14 @@ export function CompareView({
                   return (
                     <div
                       key={row.id}
-                      className="grid hover:bg-slate-50/60 transition-colors"
+                      className="grid hover:bg-slate-50/70 transition-colors"
                       style={{
                         gridTemplateColumns: `${labelColWidth}px repeat(${selectedCars.length}, minmax(${carColMinWidth}px, 1fr))`,
                       }}
                     >
-                      <div className="p-3.5 bg-[#F8FAFC] font-semibold text-slate-700 sticky left-0 z-10 border-r border-slate-200">
+                      <div className="p-4 bg-[#F8FAFC] font-bold text-slate-800 sticky left-0 z-10 border-r border-slate-200/90">
                         {showGroupHeader && (
-                          <span className="block text-[10px] font-bold text-[#1E3A8A] mb-1">
+                          <span className="block text-xs font-extrabold text-[#1E3A8A] mb-1">
                             {row.group}
                           </span>
                         )}
@@ -720,12 +1207,12 @@ export function CompareView({
                         return (
                           <div
                             key={car.id}
-                            className={`p-3.5 text-[#0F172A] border-r border-slate-200 last:border-r-0 ${
-                              isWinner ? 'bg-emerald-50/45' : ''
+                            className={`p-4 text-[#0F172A] border-r border-slate-200/90 last:border-r-0 ${
+                              isWinner ? 'bg-emerald-50/40' : ''
                             }`}
                           >
                             {isWinner && row.winLabel && (
-                              <span className="block text-[11px] font-bold text-emerald-700 mb-1">
+                              <span className="block text-xs font-bold text-emerald-700 mb-1">
                                 ★ {row.winLabel}
                               </span>
                             )}
@@ -740,7 +1227,13 @@ export function CompareView({
             </div>
           </section>
 
-          {/* 3. Multi-Car Thailand Highway Trip & DC Charging Simulator */}
+          {/* 2. Interactive Cabin Interior Space & Footwell Comparator */}
+          <CabinSpaceComparator cars={selectedCars} />
+
+          {/* 3. Visual Scale Studio (Parking Bay 1:1 + Side Height Profile + Spec Bars) */}
+          <VisualScaleComparator cars={selectedCars} />
+
+          {/* 4. Multi-Car Thailand Highway Trip & DC Charging Simulator */}
           <TripChargingSimulator
             cars={selectedCars}
             title={`จำลองทริปต่างจังหวัด & เวลาชาร์จจริง (${selectedCars.length} รุ่นที่เลือก)`}

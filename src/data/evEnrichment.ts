@@ -1,7 +1,22 @@
 import { ALL_EV_DATA, getEVComputedMeta, type EVModel } from './evData';
+import {
+  getEV30PointDeepAudit,
+  type EV30PointAudit,
+  type EVHomeChargingBreakdown,
+} from './ev30PointDeepAudit';
+import {
+  SUB_2M_VERIFIED_EV_MODELS,
+  VERIFIED_SIDE_IMAGE_URLS,
+  getEVPracticalAudit,
+  type EVPracticalAudit,
+} from './evSub2MCatalog';
+
+export type { EVPracticalAudit, EV30PointAudit, EVHomeChargingBreakdown };
 
 export interface EnrichedEVModel extends EVModel {
   highlights: string[];
+  practicalAudit: EVPracticalAudit;
+  deep30Audit: EV30PointAudit;
   riskWarning?: string;
   isNewAddition?: boolean;
 }
@@ -674,7 +689,10 @@ function buildHighlights(car: EVModel): string[] {
   return items.slice(0, 4);
 }
 
-const NEW_ADDITION_IDS = new Set(ADDITIONAL_VERIFIED_EV_MODELS.map((m) => m.id));
+const NEW_ADDITION_IDS = new Set([
+  ...ADDITIONAL_VERIFIED_EV_MODELS.map((m) => m.id),
+  ...SUB_2M_VERIFIED_EV_MODELS.map((m) => m.id),
+]);
 
 const COMBINED_RAW: EVModel[] = [
   // Group 1: City Car & Hatchback (insert ORA Good Cat, NETA V-II, Wuling Air EV naturally)
@@ -688,12 +706,14 @@ const COMBINED_RAW: EVModel[] = [
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'vinfast-vf5')!,
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'mg-zs-ev')!,
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'mg-es')!,
-  // Group 3: C-SUV / D-SUV / Sedan / Fastback / MPV / Pickup
+  // Group 3: C-SUV / D-SUV / Sedan / Fastback / MPV / Pickup (Under 1M)
   ...ALL_EV_DATA.slice(20, 27),
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'neta-x')!,
   ...ALL_EV_DATA.slice(27, 29),
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'deepal-l07')!,
   ...ALL_EV_DATA.slice(29),
+  // Group 4: Popular 1M – 2M THB Thailand EVs (Seal, Sealion 7, S07, G6, Model 3, Model Y, Zeekr X, EX30, Hyptec HT, ORA 07, Maxus 7, E07, IONIQ 5)
+  ...SUB_2M_VERIFIED_EV_MODELS,
 ];
 
 // Verified real-photo overrides to fix wrong-model duplicates (OMODA 4 EV, Chery Q, Leapmotor B03X),
@@ -701,95 +721,741 @@ const COMBINED_RAW: EVModel[] = [
 const VERIFIED_IMAGE_OVERRIDES: Record<string, Partial<EVModel['images']>> = {
   'byd-atto-1': {
     rear: 'https://imgcdn.oto.com/large/gallery/exterior/177/3260/byd-atto-1-rear-cross-side-view-145439.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_022.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_003.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_025.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_004.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_005.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_066.jpg',
+  },
+  'geely-ex2': {
+    front: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Geely_Xingyuan_001.jpg/960px-Geely_Xingyuan_001.jpg',
+    side: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Geely_Xingyuan_003.jpg/960px-Geely_Xingyuan_003.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/11/GEELY_EX2_014.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2025/11/GEELY_EX2_063_1.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2025/11/GEELY_EX2_005.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/11/GEELY_EX2_078.jpg',
   },
   'wuling-binguo-ev': {
-    trunkOpen: 'https://imgcdn.oto.com/large/gallery/interior/110/2845/wuling-binguo-ev-trunk-open-184413.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/07/Wuling_Binguo_022.jpg',
+    centerConsole: 'https://imgcdn.oto.com/large/gallery/interior/110/2845/wuling-binguo-ev-center-console-807928.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2024/07/Wuling_Binguo_064.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/07/Wuling_Binguo_071.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/07/Wuling_Binguo_068.jpg',
+  },
+  'changan-lumin': {
+    side: 'https://autolifethailand.tv/wp-content/uploads/2024/03/ChangAn_Lumin_ex_011.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/03/ChangAn_Lumin_ex_014.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/03/ChangAn_Lumin_ex_032.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2024/03/ChangAn_Lumin_ex_072.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/03/ChangAn_Lumin_ex_077.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/03/ChangAn_Lumin_ex_074.jpg',
+  },
+  'wuling-air-ev': {
+    side: 'https://imgcdn.oto.com/large/gallery/exterior/110/2615/wuling-ev-front-side-view-934978.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/06/Wuling_Air_EV_exterior_010.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2023/06/Wuling_Air_EV_interior_011.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2023/06/Wuling_Air_EV_interior_012.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2023/06/Wuling_Air_EV_interior_001.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/06/Wuling_Air_EV_interior_016.jpg',
+  },
+  'neta-v-ii': {
+    side: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/111/3684/neta-v-ii-side-view-812449.jpg',
+    hoodOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/111/3684/neta-v-ii-front-medium-view-989031.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/03/NETA_V2_in_073.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/03/NETA_V2_in_063.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/03/NETA_V2_in_060.jpg',
   },
   'chery-q': {
     front: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/118/3857/chery-q-front-angle-low-view-361930.jpg',
+    side: 'https://motoristprod.s3.amazonaws.com/editors/images/1789445893411-mReview+Chery+Q+a+compact+city+hatchback+yet+surprisingly+practical12.jpg',
     rear: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/118/3857/chery-q-full-rear-view-323615.jpg',
+    hoodOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1789445830282-mReview+Chery+Q+a+compact+city+hatchback+yet+surprisingly+practical3.jpg',
     dashboard: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/118/3857/chery-q-dashboard-view-549754.jpg',
+    centerConsole: 'https://motoristprod.s3.amazonaws.com/editors/images/1789445909393-mReview+Chery+Q+a+compact+city+hatchback+yet+surprisingly+practical14.jpg',
     rearSeats: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/118/3857/chery-q-rear-seats-340899.jpg',
+    rearToFront: 'https://motoristprod.s3.amazonaws.com/editors/images/1789445944754-mReview+Chery+Q+a+compact+city+hatchback+yet+surprisingly+practical5.jpg',
     trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/118/3857/chery-q-trunk-open-522613.jpg',
   },
+  'gac-aion-ut': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/11/GAC_AION_UT_029.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/11/GAC_AION_UT_106.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/10/GAC_AION_UT_CROSS_TH_012.jpg',
+  },
+  'mg-urban': {
+    front: 'https://motoristprod.s3.amazonaws.com/editors/images/1795428297419-mreview-mg-mg4-urban-the-grown-up-hatchback-featured.webp',
+    side: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433800693-1795433800693.png',
+    rear: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433554233-071A0719.webp',
+    hoodOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433620539-071A0805.webp',
+    dashboard: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433578784-071A0829.webp',
+    centerConsole: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433682021-071A0835.webp',
+    rearSeats: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433676188-071A0860.webp',
+    rearToFront: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/2024_Wuling_Cloud_EV_Interior.jpg/960px-2024_Wuling_Cloud_EV_Interior.jpg',
+    trunkOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1795433631072-071A0858.webp',
+  },
+  'byd-dolphin': {
+    hoodOpen: 'https://imgcdn.oto.com/large/gallery/exterior/177/2883/byd-dolphin-grille-view-896835.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2024/04/BYD_DOLPHIN_EV_2024_52.jpg',
+    rearToFront: 'https://imgcdn.oto.com/large/gallery/interior/177/2883/byd-dolphin-passengers-view-968369.jpg',
+    trunkOpen: 'https://babydrive.com.au/wp-content/uploads/2024/04/BYD_DOLPHIN_EV_2024_32.jpg',
+  },
+  'mg4-electric-my2026': {
+    hoodOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/19/3458/mg-4-electric-grille-view-982501.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2023/10/2023_MG4_EV_SUV_22.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2023/10/2023_MG4_EV_SUV_13-1024x683.jpg',
+    rearSeats: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/19/3458/mg-4-electric-passengers-view-679067.jpg',
+    trunkOpen: 'https://babydrive.com.au/wp-content/uploads/2023/10/2023_MG4_EV_SUV_1-1024x683.jpg',
+  },
   'nio-firefly': {
-    trunkOpen: '',
+    hoodOpen: 'https://s3-ap-southeast-1.amazonaws.com/motoristprod/editors%2Fimages%2F1783419518480-2026+Nio+Firefly+Motorist+Review+4.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/03/NIO_FireFly_TH_043.jpg',
+    centerConsole: 'https://motoristprod.s3.amazonaws.com/editors/images/1783415105848-2026+Nio+Firefly+Motorist+Review+1.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/03/NIO_FireFly_TH_042.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/03/NIO_FireFly_TH_039.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/NIO_FireFly_TH_057.jpg',
+  },
+  'gwm-ora-good-cat-ckd': {
+    side: 'https://imgcdn.zigwheels.my/large/gallery/exterior/121/1873/gwm-ora-good-cat-rear-cross-view-545658.jpg',
+    hoodOpen: 'https://imgcdn.oto.com/large/gallery/exterior/169/2819/gwm-ora-03-headlight-676573.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/01/ORA_Goodcat_GT_in_060.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/01/ORA_Goodcat_GT_in_082.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/01/ORA_Goodcat_GT_in_078.jpg',
+  },
+  'jaecoo-5-ev': {
+    hoodOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1791256415341-JAECOO+5+EV+%E2%80%93+The+ever-popular+value+EV+has+evolved+for+20263.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/08/JAECOO_5_EV_ULTRA_003.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/01/Jaecoo_5_ev_interior_001.jpg',
+    trunkOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1791256475248-JAECOO+5+EV+%E2%80%93+The+ever-popular+value+EV+has+evolved+for+20269.jpg',
   },
   'changan-nevo-q05': {
-    trunkOpen: '',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/12/Changan_NEVO_Q05_040.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/12/Changan_NEVO_Q05_003.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/06/Changan_NEVO_Q05_140.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/06/Changan_NEVO_Q05_144.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/06/Changan_NEVO_Q05_158.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/06/Changan_NEVO_Q05_156.jpg',
+  },
+  'byd-atto-2': {
+    front: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_014.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_008.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_018.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_021.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_023.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_005.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_2_TH_2026_065.jpg',
+  },
+  'chery-v23': {
+    front: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_034.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_033.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_036.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_035.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_003.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/11/CHERY_V23_TH_057.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_004.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_153.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/09/CHERY_V23_TH_148.jpg',
   },
   'leapmotor-b10': {
     rear: 'https://imgcdn.oto.com/large/gallery/exterior/199/3357/leapmotor-b10-rear-angle-view-852317.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/10/LeapMotor_B10_TH_035.jpg',
     dashboard: 'https://imgcdn.oto.com/large/gallery/interior/199/3357/leapmotor-b10-dashboard-view-629770.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2025/10/LeapMotor_B10_TH_058.jpg',
     rearSeats: 'https://imgcdn.oto.com/large/gallery/interior/199/3357/leapmotor-b10-rear-seats-283555.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2025/10/LeapMotor_B10_TH_103_1.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/10/LeapMotor_B10_TH_098.jpg',
   },
   'leapmotor-b03x': {
-    front: 'https://upload.wikimedia.org/wikipedia/commons/9/9b/Leapmotor_A10_001.jpg',
-    rear: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Leapmotor_A10_002.jpg',
-    dashboard: '',
-    rearSeats: '',
-    trunkOpen: '',
+    front: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_001.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_018.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_002.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_032.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_003.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_034.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_004.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_081.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/10/batch_batch_Leapmotor_B03X_TH_079.jpg',
+  },
+  'omoda-c5-ev': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/11/Omoda_C5_Minorchange_TH_019.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/03/Omoda_C5_Minorchange_TH_069.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/03/Omoda_C5_Minorchange_TH_098.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/Omoda_C5_Minorchange_TH_096.jpg',
   },
   'omoda-4-ev': {
-    front: 'https://imgcdn.oto.com/large/gallery/exterior/220/3387/omoda-o4-front-angle-low-view-519149.jpg',
-    rear: 'https://imgcdn.oto.com/large/gallery/exterior/220/3387/omoda-o4-rear-cross-side-view-576185.jpg',
-    dashboard: '',
-    rearSeats: '',
-    trunkOpen: '',
+    front: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1479-scaled.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1483-scaled.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1489-scaled.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1075-scaled.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1014-scaled.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1004-scaled.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1053-scaled.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1056-scaled.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/11/omoda4-1058-scaled.jpg',
+  },
+  'gwm-ora-5-plus-ev': {
+    front: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_007.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_012_1.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_008.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_016.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_017.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_027.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_White_015.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_073.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/11/batch_batch_GWM_ORA_5_PLUS_Green_011.jpg',
   },
   'mg-s5-ev': {
+    hoodOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1784010988853-mReview+MG+S5+EV+V%2B+5.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2025/03/MG_S5_EV_TH_057.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2025/03/MG_S5_EV_TH_077.jpg',
     trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/19/3697/mg-s5-ev-trunk-open-676347.jpg',
   },
+  'vinfast-vf5': {
+    side: 'https://imgcdn.oto.com/large/gallery/exterior/180/2888/vinfast-vf-5-front-cross-side-view-701724.jpg',
+    rear: 'https://imgcdn.oto.com/large/gallery/exterior/180/2888/vinfast-vf-5-full-rear-view-167558.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/05/VinFast_VF5_003-copy.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/06/Vinfast_VF5_003_1-copy.jpg',
+    rearToFront: 'https://imgcdn.oto.com/large/gallery/interior/180/2888/vinfast-vf-5-passengers-view-442914.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/06/Vinfast_VF5_006-copy.jpg',
+  },
+  'mg-zs-ev': {
+    side: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/19/3403/mg-zs-ev-side-view-912052.jpg',
+    hoodOpen: 'https://www.electrifying.com/files/NNsO4B5SNqAM-aJS/mattphoto_zs_015.jpeg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2022/12/2023_MG_ZS_EV_12.jpg',
+    rearToFront: 'https://www.electrifying.com/files/NNsO7B5SNqAM-aJU/mattphoto_zs_186.jpeg',
+    trunkOpen: 'https://babydrive.com.au/wp-content/uploads/2022/12/2023_MG_ZS_EV_1.jpg',
+  },
+  'mg-es': {
+    side: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/MG_5_EV_%28EP22%29_%28side%29.jpg/960px-MG_5_EV_%28EP22%29_%28side%29.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/02/MG_EP_Minorchange_015.jpg',
+    centerConsole: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/19/3456/mg-es-cup-holders-246017.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2023/02/MG_EP_Minorchange_interior_006.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2023/02/MG_EP_Minorchange_interior_013.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/02/MG_EP_Minorchange_interior_010.jpg',
+  },
   'byd-atto-3-my2026': {
+    side: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/107/3581/byd-atto-3-front-angle-low-view-937084.jpg',
+    hoodOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/107/3581/byd-atto-3-grille-view-167811.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2024/06/2024_BYD_ATTO_3_EV_59.jpg',
+    rearSeats: 'https://imgcdn.zigwheels.my/large/gallery/interior/124/1910/byd-atto-3-rear-seats-364223.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2024/06/2024_BYD_ATTO_3_EV_53.jpg',
     trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/107/3581/byd-atto-3-trunk-open-709500.jpg',
   },
   'deepal-s05-bev': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/02/Deepal_S05_034.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2025/02/Deepal_S05_047.jpg',
     rearSeats: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/112/3693/changan-deepal-s05-rear-seats-474961.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2025/02/Deepal_S05_053.jpg',
     trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/112/3693/changan-deepal-s05-trunk-open-481028.jpg',
   },
   'geely-ex5-my2026': {
+    hoodOpen: 'https://babydrive.com.au/wp-content/uploads/2026/02/2025_2026_GEELY_EX5_EV_SUV_22.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2026/02/2025_2026_GEELY_EX5_EV_SUV_18.jpg',
     rearSeats: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/110/3678/geely-ex5-rear-seats-198583.jpg',
-    trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/110/3678/geely-ex5-folding-seats-988748.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/12/GEELY_EX5_TH_home_005.jpg',
+    trunkOpen: 'https://babydrive.com.au/wp-content/uploads/2026/02/2025_2026_GEELY_EX5_EV_SUV_10.jpg',
   },
   'gac-aion-v': {
+    hoodOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/113/3704/aion-v-grille-view-207189.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/11/AION_V_081.jpg',
     rearSeats: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/113/3704/aion-v-rear-seats-265391.jpg',
-    trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/113/3704/aion-v-folding-seats-585906.jpg',
+    rearToFront: 'https://motoristprod.s3.amazonaws.com/editors/images/1766562087013-EOS_2845-fotor.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/11/AION_V_104.jpg',
   },
   'gac-aion-y-plus': {
+    side: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/113/3705/aion-y-plus-front-angle-low-view-884606.jpg',
+    hoodOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/113/3705/aion-y-plus-front-medium-view-359860.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/01/GAC_Aion_Y_Plus_interior_094_1.jpg',
     rearSeats: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/113/3705/aion-y-plus-rear-seats-497239.jpg',
-    trunkOpen: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/113/3705/aion-y-plus-folding-seats-399242.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/01/GAC_Aion_Y_Plus_interior_125.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/01/GAC_Aion_Y_Plus_interior_115.jpg',
   },
   'leapmotor-c10': {
     front: 'https://imgcdn.zigwheels.my/large/gallery/exterior/172/2404/leapmotor-c10-front-angle-low-view-550058.jpg',
     rear: 'https://imgcdn.zigwheels.my/large/gallery/exterior/172/2404/leapmotor-c10-full-rear-view-827005.jpg',
+    hoodOpen: 'https://imgcdn.zigwheels.my/large/gallery/exterior/172/2404/leapmotor-c10-grille-view-824471.jpg',
     dashboard: 'https://imgcdn.zigwheels.my/large/gallery/interior/172/2404/leapmotor-c10-dashboard-view-912124.jpg',
+    centerConsole: 'https://imgcdn.zigwheels.my/large/gallery/interior/172/2404/leapmotor-c10-center-console-941466.jpg',
     rearSeats: 'https://imgcdn.zigwheels.my/large/gallery/interior/172/2404/leapmotor-c10-rear-seats-885226.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2025/07/2025_LEAP_MOTOR_C10_EV_SUV_72.jpg',
     trunkOpen: 'https://imgcdn.zigwheels.my/large/gallery/interior/172/2404/leapmotor-c10-trunk-open-108607.jpg',
   },
+  'jaecoo-6-ev': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/03/JAECOO_6_EV_007.jpg',
+    centerConsole: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/116/3843/jaecoo-6-ev-center-console-881730.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2024/03/JAECOO_6_EV_025.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/03/JAECOO_6_EV_035.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/03/JAECOO_6_EV_034.jpg',
+  },
+  'neta-x': {
+    front: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_ex_005.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_ex_022.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_ex_008.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_ex_013.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_in_034.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_in_043.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_in_054.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/06/NETA_X_in_053.jpg',
+  },
+  'byd-seal-6-ev': {
+    front: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_001.jpg',
+    side: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_005.jpg',
+    rear: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_002.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_019.jpg',
+    dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_003.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_052.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_004.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_067.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_Seal_6_EV_TH_2026_065.jpg',
+  },
+  'xpeng-l03': {
+    front: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/XPeng_Mona_M03_003.jpg/960px-XPeng_Mona_M03_003.jpg',
+    side: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/XPeng_Mona_M03_002.jpg/960px-XPeng_Mona_M03_002.jpg',
+    rear: 'https://motoristprod.s3.amazonaws.com/editors/images/1794217654164-2026+Xpeng+L03+m+Review3.webp',
+    hoodOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1794217797503-2026+Xpeng+L03+m+Review5.webp',
+    dashboard: 'https://motoristprod.s3.amazonaws.com/editors/images/1794217843985-2026+Xpeng+L03+m+Review9.webp',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/08/XPENG_L03_TH_Spec_092.jpg',
+    rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/08/XPENG_L03_TH_Spec_096.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/08/XPENG_L03_TH_Spec_117.jpg',
+    trunkOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1794217911320-2026+Xpeng+L03+m+Review7.webp',
+  },
+  'deepal-l07': {
+    side: 'https://autolifethailand.tv/wp-content/uploads/2023/11/ChangAn_Deepal_L07_ex_025.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/11/ChangAn_Deepal_L07_ex_030_2.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2023/11/ChangAn_Deepal_L07_in_069.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2023/11/ChangAn_Deepal_L07_in_092.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/11/ChangAn_Deepal_L07_in_091.jpg',
+  },
   'byd-m6': {
+    hoodOpen: 'https://imgcdn.oto.com/large/gallery/exterior/177/3039/byd-m6-grille-view-432809.jpg',
+    dashboard: 'https://imgcdn.oto.com/large/gallery/interior/177/3039/byd-m6-dashboard-view-493233.jpg',
+    centerConsole: 'https://imgcdn.oto.com/large/gallery/interior/177/3039/byd-m6-center-console-403501.jpg',
     rearSeats: 'https://imgcdn.oto.com/large/gallery/interior/177/3039/byd-m6-folding-seats-899373.jpg',
+    rearToFront: 'https://imgcdn.oto.com/large/gallery/roadtest/177/3039/byd-m6-sunroof-moonroof-266167.jpg',
     trunkOpen: 'https://imgcdn.oto.com/large/gallery/roadtest/177/3039/byd-m6-trunk-open-651016.jpg',
   },
   'geely-riddara-rd6': {
     front: 'https://upload.wikimedia.org/wikipedia/commons/0/0a/2025_Riddara_RD6_Econ_63_kWh.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/10/Riddara_RD6_ex_043.jpg',
     dashboard: 'https://upload.wikimedia.org/wikipedia/commons/0/03/2022_Radar_RD6_interior.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/10/Riddara_RD6_ex_083.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/10/Riddara_RD6_ex_086.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/10/Riddara_RD6_ex_032.jpg',
+  },
+  'byd-seal': {
+    hoodOpen: 'https://babydrive.com.au/wp-content/uploads/2024/06/2024_BYD_SEAL_EV_31.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2024/06/2024_BYD_SEAL_EV_50.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2024/06/2024_BYD_SEAL_EV_44.jpg',
+  },
+  'byd-sealion-7': {
+    hoodOpen: 'https://babydrive.com.au/wp-content/uploads/2026/05/2026_BYD_SEALION7_EV_SUV_1-1.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2026/05/2026_BYD_SEALION_7_EV_SUV_25.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2026/05/2026_BYD_SEALION_7_EV_SUV_74.jpg',
+    trunkOpen: 'https://imgcdn.oto.com/large/gallery/interior/177/3185/byd-sealion-7-trunk-open-750552.jpg',
+  },
+  'deepal-s07': {
+    side: 'https://autolifethailand.tv/wp-content/uploads/2025/10/Deepal_S07_MY2025_014_1.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/12/ChangAn_Deepal_S07_ex_038.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2023/12/ChangAn_Deepal_S07_in_056.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2023/12/ChangAn_Deepal_S07_in_079.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2023/12/ChangAn_Deepal_S07_in_078.jpg',
+  },
+  'xpeng-g6': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2025/09/XPENG_G6_MC_2025_041.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2025/09/XPENG_G6_MC_2025_044.jpg',
+    rearToFront: 'https://imgcdn.zigwheels.co.th/large/gallery/interior/106/3575/xpeng-g6-front-rear-seats-together-138948.jpg',
+    trunkOpen: 'https://topelectricsuv.com/wp-content/uploads/2023/03/Xpeng-G6-cargo-area-live-image.jpg',
+  },
+  'tesla-model-3-highland': {
+    hoodOpen: 'https://babydrive.com.au/wp-content/uploads/2025/11/2025_TESLA_MODEL_3_EV_10.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2025/11/2025_TESLA_MODEL_3_EV_17.jpg',
+    rearToFront: 'https://imgcdn.zigwheels.my/large/gallery/interior/133/2054/tesla-model-3-sunroof-moonroof-474341.jpg',
+    trunkOpen: 'https://babydrive.com.au/wp-content/uploads/2025/11/2025_TESLA_MODEL_3_EV_2.jpg',
+  },
+  'tesla-model-y': {
+    hoodOpen: 'https://babydrive.com.au/wp-content/uploads/2025/11/2025_TESLA_MODEL_Y_EV_17.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2025/11/2025_TESLA_MODEL_Y_EV_45.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2025/11/2025_TESLA_MODEL_Y_EV_31.jpg',
+    trunkOpen: 'https://imgcdn.zigwheels.my/large/gallery/exterior/133/2022/tesla-model-y-trunk-open-closer-view-896534.jpg',
+  },
+  'zeekr-x': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/06/ZEEKR_X_Standard_2026_TH_033.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/06/ZEEKR_X_Standard_2026_TH_102_5.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/06/ZEEKR_X_Standard_2026_TH_123.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/06/ZEEKR_X_Standard_2026_TH_116.jpg',
+  },
+  'volvo-ex30': {
+    hoodOpen: 'https://www.electrifying.com/files/OSx4X2F3n2-1-ZGd/324326_Volvo_EX30_Twin_Motor_Performance_Ultra.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2024/11/2024_VOLVO_EX30_EV_SUV_23.jpg',
+    rearToFront: 'https://www.electrifying.com/files/OSx4bIF3n2-1-ZGg/324401_Volvo_EX30_Twin_Motor_Performance_Ultra.jpg',
+    trunkOpen: 'https://imgcdn.zigwheels.my/large/gallery/roadtest/12/2466/volvo-ex30-trunk-open-193395.jpg',
+  },
+  'gac-hyptec-ht': {
+    side: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/113/3706/aion-hyptec-ht-side-view-597469.jpg',
+    rear: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/113/3706/aion-hyptec-ht-front-side-view-108664.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/09/Aion_HYPTEC_HT_new_027_1.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/09/Aion_HYPTEC_HT_new_031.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/09/Aion_HYPTEC_HT_new_041.jpg',
+    trunkOpen: 'https://motoristprod.s3.amazonaws.com/editors/images/1776233709279-EOS_2496-fotor.jpg',
+  },
+  'gwm-ora-07': {
+    hoodOpen: 'https://imgcdn.zigwheels.my/large/gallery/exterior/121/2080/gwm-ora-07-grille-view-377390.jpg',
+    centerConsole: 'https://imgcdn.zigwheels.my/large/gallery/roadtest/121/2080/gwm-ora-07-center-console-643326.jpg',
+    rearSeats: 'https://imgcdn.zigwheels.my/large/gallery/roadtest/121/2080/gwm-ora-07-rear-seats-144666.jpg',
+    rearToFront: 'https://imgcdn.zigwheels.my/large/gallery/roadtest/121/2080/gwm-ora-07-passengers-view-603014.jpg',
+  },
+  'mg-maxus-7': {
+    side: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/19/3604/mg-maxus-7-front-side-view-913562.jpg',
+    rear: 'https://imgcdn.zigwheels.co.th/large/gallery/exterior/19/3604/mg-maxus-7-front-deep-low-angle-view-283763.jpg',
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/12/BR1_5902_0-scaled.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/12/BR1_5930_0-scaled.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/12/BR1_5912_0-scaled.jpg',
+  },
+  'deepal-e07': {
+    hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/11/ChangAn_Deepal_E07_013.jpg',
+    centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2024/11/ChangAn_Deepal_E07_026_1.jpg',
+    rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2024/11/ChangAn_Deepal_E07_035.jpg',
+    trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2024/11/ChangAn_Deepal_E07_042.jpg',
+  },
+  'hyundai-ioniq-5': {
+    hoodOpen: 'https://topelectricsuv.com/wp-content/uploads/2026/06/2027-Hyundai-Ioniq-5-Korea-frunk.jpg',
+    centerConsole: 'https://babydrive.com.au/wp-content/uploads/2021/11/EV_2021_HYUNDAI_IONIQ_5_SUV_AWD_51.jpg',
+    rearSeats: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Hyundai_IONIQ_5_Prestige_NE1_PE_Black_Onetone_%2815%29.jpg/960px-Hyundai_IONIQ_5_Prestige_NE1_PE_Black_Onetone_%2815%29.jpg',
+    rearToFront: 'https://babydrive.com.au/wp-content/uploads/2021/11/EV_2021_HYUNDAI_IONIQ_5_SUV_AWD_70.jpg',
+    trunkOpen: 'https://babydrive.com.au/wp-content/uploads/2021/11/EV_2021_HYUNDAI_IONIQ_5_SUV_AWD_31.jpg',
   },
 };
+
+function toFastThumbUrl(url: string | undefined): string {
+  if (!url) return '';
+  const m = url
+    .trim()
+    .match(
+      /^https?:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/([0-9a-f]\/[0-9a-f]{2})\/([^/?#]+)$/i
+    );
+  if (m) {
+    return `https://thumb.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/960px-${m[2]}`;
+  }
+  return url.trim();
+}
+
+function buildTenProsAndTenCons(
+  car: EVModel,
+  audit: EVPracticalAudit
+): { pros: string[]; consThai: string[] } {
+  const meta = getEVComputedMeta(car);
+  const pros: string[] = [...car.reviewsAndAudit.pros];
+  const cons: string[] = [...car.reviewsAndAudit.consThai];
+
+  const hasTopic = (list: string[], pattern?: RegExp): boolean => {
+    if (!pattern) return false;
+    return list.some((item) => pattern.test(item));
+  };
+
+  const addPro = (text: string, topicPattern?: RegExp) => {
+    if (pros.length >= 10) return;
+    const clean = text.trim();
+    if (!clean) return;
+    if (hasTopic(pros, topicPattern)) return;
+    if (!pros.some((p) => p.slice(0, 22) === clean.slice(0, 22))) {
+      pros.push(clean);
+    }
+  };
+
+  const addCon = (text: string, topicPattern?: RegExp) => {
+    if (cons.length >= 10) return;
+    const clean = text.trim();
+    if (!clean) return;
+    if (hasTopic(cons, topicPattern)) return;
+    if (!cons.some((c) => c.slice(0, 22) === clean.slice(0, 22))) {
+      cons.push(clean);
+    }
+  };
+
+  // --- Detailed Model-Accurate PROS Candidates (Topic-Deduplicated) ---
+  // 1. Price & Promo Value
+  if (meta.maxDiscount >= 100000) {
+    addPro(
+      `ความคุ้มค่าด้านราคา: ราคาโปรโมชันเริ่มต้น ${meta.minPromoPrice.toLocaleString('th-TH')} บาท (ลดจากราคาป้ายสูงสุด ${meta.maxDiscount.toLocaleString('th-TH')} บาท)`,
+      /ราคาโปร|ราคาถูก|คุ้มค่า|ลดราคา|แสน/
+    );
+  } else {
+    addPro(
+      `ต้นทุนพลังงานประหยัดมาก: ชาร์จไฟบ้านมิเตอร์ TOU ตกเพียง ~0.55–0.75 บาท/กม. ประหยัดค่าน้ำมันได้เดือนละหลายพันบาท`,
+      /ราคา|ต้นทุน|ประหยัดค่าไฟ|บาท\/กม\./
+    );
+  }
+
+  // 2. Drivetrain & Power
+  if (meta.isAWD) {
+    addPro(
+      `ระบบขับเคลื่อน 4 ล้อ AWD มอเตอร์คู่ พละกำลัง ${meta.maxHorsepower} แรงม้า (${car.powerAndBattery.accelTopSpeed}) ออกตัวและยึดเกาะถนนเปียกมั่นใจกว่าขับ 2 ล้อ`,
+      /AWD|ขับเคลื่อน\s*4|มอเตอร์คู่|แรงม้า|อัตราเร่ง/
+    );
+  } else if (meta.isRWD) {
+    addPro(
+      `ระบบขับเคลื่อนล้อหลัง (RWD) กำลัง ${meta.maxHorsepower} แรงม้า กระจายน้ำหนักสมดุล อาการหน้าดื้อโค้งน้อยและไม่มีอาการพวงมาลัยดึงมือเวลาออกตัวแรง`,
+      /RWD|ขับเคลื่อนล้อหลัง|ขับหลัง|แรงม้า/
+    );
+  } else {
+    addPro(
+      `มอเตอร์ไฟฟ้าให้แรงบิดมาเต็มตั้งแต่ออกตัว (${car.powerAndBattery.powerTorque}) ขับในเมืองและเร่งแซงคล่องตัวกว่ารถน้ำมันในงบเดียวกัน`,
+      /แรงบิด|แรงม้า|มอเตอร์|คล่องตัว|ออกตัว/
+    );
+  }
+
+  // 3. Suspension & Brakes
+  if (/Multi-link|5-Link|Double Wishbone/i.test(car.powerAndBattery.drivetrain)) {
+    addPro(
+      `ช่วงล่างด้านหลังแบบอิสระ (${car.powerAndBattery.drivetrain}) ซับแรงกระแทกคอสะพานและรอยต่อถนนได้นุ่มนวลและเกาะโค้งดีกว่าช่วงล่างคานบิด`,
+      /ช่วงล่าง|Multi-link|5-Link|อิสระ|ดิสก์เบรก/i
+    );
+  } else {
+    addPro(
+      `โครงสร้างช่วงล่างและระบบเบรกดูแลรักษาง่าย ค่าบำรุงรักษาตามระยะต่ำ (${car.powerAndBattery.drivetrain}) พร้อมระบบดึงพลังงานกลับช่วยถนอมผ้าเบรก`,
+      /ช่วงล่าง|ดิสก์เบรก|บำรุงรักษา/
+    );
+  }
+
+  // 4. Battery & Real-World Range
+  addPro(
+    `แบตเตอรี่ ${car.powerAndBattery.battery} ให้ระยะวิ่งจริง ${car.powerAndBattery.realRange} เพียงพอต่อการใช้งานหลายวันต่อการชาร์จ 1 ครั้ง`,
+    /แบตเตอรี่|Blade|LFP|ระยะวิ่ง|วิ่งจริง/i
+  );
+
+  // 5. Charging & V2L
+  if (meta.maxDcKw >= 150) {
+    addPro(
+      `รองรับชาร์จเร็ว DC สูงสุด ${meta.maxDcKw} kW (${car.powerAndBattery.charging}) แวะชาร์จระหว่างเดินทางไกลใช้เวลาสั้น`,
+      /ชาร์จเร็ว|ชาร์จ\s*DC|kW|V2L/i
+    );
+  } else if (meta.maxDcKw > 0) {
+    addPro(
+      `รองรับทั้งการชาร์จไฟบ้าน AC และชาร์จเร็ว DC หัวชาร์จ CCS2 มาตรฐานเดียวกับสถานีชาร์จทั่วไทย (${car.powerAndBattery.charging})`,
+      /ชาร์จเร็ว|ชาร์จ\s*DC|CCS2|V2L/i
+    );
+  } else {
+    addPro(
+      `แบตเตอรี่ขนาดกะทัดรัด ชาร์จไฟบ้าน AC เต็มข้ามคืนได้ง่ายโดยไม่ต้องอัปเกรดระบบไฟ 3 เฟส`,
+      /ชาร์จไฟบ้าน|ชาร์จ\s*AC/i
+    );
+  }
+
+  // 6. Roof / Sunshade Advantage
+  if (/มีม่านบังแดดไฟฟ้า/.test(audit.sunroofAndShadeDetail)) {
+    addPro(
+      `หลังคากระจกมาพร้อมม่านบังแดดไฟฟ้าจากโรงงาน ปิดกันแดดเมืองไทยได้ทันทีโดยไม่ต้องซื้อม่านเสริม`,
+      /ม่านบังแดด|หลังคากระจก|ซันรูฟ|Sunroof/i
+    );
+  } else if (/หลังคาเหล็กทึบ/.test(audit.sunroofAndShadeDetail)) {
+    addPro(
+      `หลังคาเหล็กทึบบุฉนวนกันความร้อน ไม่สะสมความร้อนเหนือศีรษะตอนจอดตากแดด และลดโอกาสหินดีดใส่หลังคากระจก`,
+      /หลังคาทึบ|หลังคาเหล็ก|ไม่ร้อนหัว/
+    );
+  } else {
+    addPro(
+      `หลังคากระจก Panoramic ขนาดใหญ่ช่วยให้ห้องโดยสารโปร่งโล่งและเพิ่มพื้นที่เหนือศีรษะให้ผู้โดยสาร`,
+      /หลังคากระจก|Panoramic|ซันรูฟ/i
+    );
+  }
+
+  // 7. Dashcam USB / Built-in DVR / Sentry Mode
+  addPro(
+    `ระบบกล้องและความปลอดภัยรอบคัน: ${audit.dashcamUsbAndSentryDetail.split('/')[0].trim()}`,
+    /กล้องหน้ารถ|กล้อง\s*360|Sentry|DVR|บันทึกรอบคัน/i
+  );
+
+  // 8. Cabin Tech, Screens & Map Display
+  addPro(
+    `หน้าจอและการเชื่อมต่อ: ${car.cabinAndTech.screens}`,
+    /หน้าจอ|จอกลาง|CarPlay|Android Auto|แผนที่/i
+  );
+
+  // 9. Practical Cargo, Frunk & Rear Space
+  addPro(
+    `พื้นที่เก็บสัมภาระอเนกประสงค์: ท้ายรถจุ ${car.rearAndCargo.trunkCapacity} (${audit.frunkDetail.split('/')[0].trim()})`,
+    /ท้ายรถ|สัมภาระ|Frunk|เก็บของ|พับเบาะ/i
+  );
+
+  // 10. Driving Modes, Service Network & Cabin Comfort
+  addPro(
+    `โหมดการขับขี่และเครือข่ายศูนย์บริการ: ${audit.drivingModesAndAutopilotDetail.split('/')[0].trim()} · ${car.tier}`,
+    /ศูนย์บริการ|ศูนย์\s*|Tier|โหมดการขับขี่|ช่วยจอด/i
+  );
+  addPro(
+    `อุปกรณ์ความสะดวกในห้องโดยสาร: ${car.cabinAndTech.seatsAndSteering} พร้อมพอร์ต ${car.cabinAndTech.chargingPorts}`,
+    /เบาะเป่าลม|เบาะนวด|เบาะไฟฟ้า|พอร์ต\s*USB|ชาร์จไร้สาย/i
+  );
+  addPro(
+    `ความคล่องตัวในเมือง: มิติตัวถัง ${car.dimensions.w_l_h} ฐานล้อ ${car.dimensions.wheelbase} รัศมีวงเลี้ยว ${car.dimensions.turningRadius}`,
+    /วงเลี้ยว|ฐานล้อ|ซอยแคบ|กะทัดรัด/
+  );
+
+  // --- Detailed Model-Accurate THAI CONS Candidates (Topic-Deduplicated) ---
+  // 1. Ground Clearance / Speed Bump or Body Height Quirk
+  const gcMatch = car.dimensions.groundClearance.match(/(\d{3})/);
+  const gcMm = gcMatch ? Number(gcMatch[1]) : 150;
+  if (gcMm <= 145) {
+    addCon(
+      `ความสูงใต้ท้องรถค่อนข้างเตี้ย (${car.dimensions.groundClearance}) เมื่อนั่งเต็มคันข้ามลูกระนาดสูงหรือลงทางลาดห้างชันต้องชะลอหยอด`,
+      /ใต้ท้อง|เตี้ย|ลูกระนาด|ครูด|ขูด/
+    );
+  } else {
+    addCon(
+      `ตัวรถทรงสูง (${car.dimensions.w_l_h.split('x')[2]?.trim() || ''}) เวลามีลมปะทะด้านข้างบนทางด่วนหรือเข้าโค้งเร็วจะมีอาการโยนตัวมากกว่ารถเก๋ง`,
+      /โยนตัว|โคลง|ทรงสูง|ลมปะทะ/
+    );
+  }
+
+  // 2. Sunroof Heat or Lack of Sunroof
+  if (/ไม่มีม่านบังแดดไฟฟ้ามาให้จากโรงงาน/.test(audit.sunroofAndShadeDetail)) {
+    addCon(
+      `หลังคากระจก Panoramic ไม่มีม่านบังแดดไฟฟ้าจากโรงงาน แดดเที่ยงในไทยจะมีไอร้อนแผ่ลงศีรษะ ต้องติดฟิล์มกันร้อนเกรดสูงหรือซื้อม่านเสริม`,
+      /ม่านบังแดด|หลังคากระจก|หลังคาร้อน|ซันรูฟ/
+    );
+  } else if (/หลังคาเหล็กทึบ/.test(audit.sunroofAndShadeDetail)) {
+    addCon(
+      `ไม่มีหลังคากระจก Panoramic หรือซันรูฟ ทำให้บรรยากาศห้องโดยสารโปร่งน้อยกว่ารุ่นคู่แข่งที่มีหลังคากระจก`,
+      /ซันรูฟ|หลังคากระจก|หลังคาทึบ/
+    );
+  } else {
+    addCon(
+      `ชุดหลังคากระจกและกลไกม่านบังแดดไฟฟ้ามีค่าอะไหล่และเวลารอเคลมสูงกว่าหลังคาเหล็กปกติหากเกิดความเสียหาย`,
+      /หลังคากระจก|ม่านบังแดด|ซันรูฟ/
+    );
+  }
+
+  // 3. ADAS / Lane Keep Quirk or Missing ADAS
+  if (/ไม่มีระบบช่วยขับขี่/.test(audit.adasAndDrivingAidsDetail)) {
+    addCon(
+      `ไม่มีระบบช่วยขับขี่อัจฉริยะ ADAS L2 (ไม่มี ACC ขับตามคันหน้าอัตโนมัติ และไม่มีช่วยประคองเลน/เบรกฉุกเฉิน AEB)`,
+      /ADAS|ช่วยขับ|ประคองเลน|ACC|AEB/i
+    );
+  } else if (/ระวังรุ่นย่อยเริ่มต้น/.test(audit.adasAndDrivingAidsDetail)) {
+    addCon(
+      `รุ่นย่อยเริ่มต้นถูกตัดระบบช่วยขับขี่ ADAS L2 ออก หากต้องการ ACC Stop & Go และเตือนมุมอับสายตาต้องเลือกรุ่นท็อปเท่านั้น`,
+      /ADAS|รุ่นย่อยเริ่มต้น|ประคองเลน|ACC/i
+    );
+  } else {
+    addCon(
+      `ระบบช่วยประคองเลน (LKA / ELKA) ตอบสนองค่อนข้างไว เวลาขับเบี่ยงหลบมอเตอร์ไซค์หรือเจอเส้นถนนเลือนมักดึงพวงมาลัยสู้มือ`,
+      /ADAS|ประคองเลน|ดึงพวงมาลัย|LKA|ELKA/i
+    );
+  }
+
+  // 4. Door Handle / Tailgate / Glovebox Quirk
+  if (/ไม่มีเก๊ะ/.test(audit.gloveboxDetail) || /กดสั่งเปิดผ่านหน้าจอ/.test(audit.gloveboxDetail)) {
+    addCon(
+      `เก๊ะเก็บของฝั่งคนนั่งหน้า: ${audit.gloveboxDetail} ไม่สะดวกเท่ามือเปิดกลไกปกติเวลาหยิบเอกสารด่วน`,
+      /เก๊ะ|Glovebox/i
+    );
+  } else if (/กางออกด้วยมอเตอร์ไฟฟ้า|กดด้านป้าน|ปุ่มกดไฟฟ้า/.test(audit.doorHandleAndEntryDetail)) {
+    addCon(
+      `มือจับประตูสไตล์รถไฟฟ้า (${audit.doorHandleAndEntryDetail.split('/')[0].trim()}) คนที่ไม่คุ้นเคยหรือผู้สูงอายุอาจเปิดยากในครั้งแรก`,
+      /มือจับประตู|ประตูไฟฟ้า|เปิดประตู/
+    );
+  } else {
+    addCon(
+      `ฝาหน้าและฝาท้าย: ${audit.hoodAndTailgatePowerDetail}`,
+      /ฝาท้าย|ฝากระโปรง|ไม้ค้ำ|Frunk/i
+    );
+  }
+
+  // 5. Rear Seat / Rear AC Quirk
+  if (/ไม่มีช่องแอร์หลัง/.test(audit.rearComfortAndAc)) {
+    addCon(
+      `ไม่มีช่องแอร์สำหรับผู้โดยสารแถวหลัง ช่วงแดดจัดตอนบ่ายเบาะหลังจะเย็นช้ากว่าแถวหน้า`,
+      /ช่องแอร์หลัง|แอร์หลัง|แอร์แถวหลัง/
+    );
+  } else {
+    addCon(
+      `ข้อจำกัดเบาะหลัง: ${audit.rearAcControlDetail} และพื้นรถที่วางแบตเตอรี่ด้านล่างทำให้ตำแหน่งนั่งชันเข่ากว่ารถน้ำมันเล็กน้อย`,
+      /แอร์หลัง|ชันเข่า|เบาะหลัง|สอดเท้า/
+    );
+  }
+
+  // 6. Historical Bugs / Known Owner Issues
+  addCon(
+    `จุดที่ควรตรวจสอบจากฟีดแบ็กผู้ใช้จริง: ${audit.historicalBugsAndFixesDetail}`,
+    /บั๊ก|OTA|อาการ|ปัญหา.*รุ่นแรก|Recall/i
+  );
+
+  // 7. Software / App / Touch-Screen Quirk
+  addCon(
+    `ซอฟต์แวร์และการสั่งงาน: ${audit.softwareAndAppDetail.includes('ข้อจำกัด') ? audit.softwareAndAppDetail.split('/ ข้อจำกัด')[1]?.replace(/^:\s*/, '') || audit.softwareAndAppDetail : audit.softwareAndAppDetail}`,
+    /หน้าจอ|หน่วง|Lag|ซอฟต์แวร์|แอป|ปุ่มกด|สั่งผ่านจอ/i
+  );
+
+  // 8. Suspension Quirk
+  addCon(
+    `บุคลิกช่วงล่างบนถนนไทย: ${audit.suspensionAndRideQuirks}`,
+    /ช่วงล่าง|คานบิด|ตึงตัง|ย้วย|ดีดเด้ง|กระด้าง/
+  );
+
+  // 9. Charging / Highway Range Drop
+  if (meta.maxDcKw === 0) {
+    addCon(
+      `ไม่รองรับชาร์จเร็ว DC (ชาร์จได้เฉพาะไฟบ้าน AC เท่านั้น) ไม่เหมาะใช้วิ่งออกทริปต่างจังหวัดไกลๆ`,
+      /ชาร์จเร็ว|ชาร์จ\s*DC|ไม่รองรับ\s*DC/i
+    );
+  } else if (meta.maxDcKw <= 88) {
+    addCon(
+      `ความเร็วชาร์จเร็ว DC สูงสุด ${meta.maxDcKw} kW ช้ากว่ารถแพลตฟอร์มใหม่ (120–250+ kW) ทำให้รอตู้ชาร์จทางไกลนานกว่าราว 15–20 นาที`,
+      /ชาร์จเร็ว|ชาร์จ\s*DC|DC.*ช้า|รอชาร์จ/i
+    );
+  } else {
+    addCon(
+      `เมื่อขับทางไกลยืนพื้น 115–120+ กม./ชม. ในอากาศร้อน ระยะวิ่งจริงจะลดลงจากตัวเลขเคลมราว 20–25%`,
+      /ระยะวิ่งจริง|กินไฟ|ทางไกล.*ลดลง/
+    );
+  }
+
+  // 10. Spare Tire & Insurance
+  addCon(
+    `ไม่มียางอะไหล่ติดรถ (ให้ชุดปะยางฉุกเฉิน หากแก้มยางฉีกต้องเรียกรถสไลด์) และเบี้ยประกันภัยชั้น 1 รถ EV สูงกว่ารถน้ำมันในงบใกล้กัน`,
+    /ยางอะไหล่|ปะยาง|ประกันภัย|เบี้ยประกัน/
+  );
+
+  // 11. Backup unique cons (only used if < 10)
+  addCon(
+    `ค่าเตรียมตู้ไฟชาร์จบ้าน: ${audit.homeChargerCost}`,
+    /Wallbox|ที่ชาร์จบ้าน|ตู้ไฟ|เดินสายไฟ/i
+  );
+  addCon(
+    `การซ่อมสีและตัวถังกรณีชนหนักต้องเข้าอู่มาตรฐาน EV เฉพาะทาง และอะไหล่ตัวถังบางชิ้นอาจรอเบิกนานกว่ารถตลาดญี่ปุ่น`,
+    /รออะไหล่|อะไหล่บอดี้|ซ่อมสี|ศูนย์บริการ/
+  );
+
+  return {
+    pros: pros.slice(0, 10),
+    consThai: cons.slice(0, 10),
+  };
+}
 
 export const FULL_EV_CATALOG: EnrichedEVModel[] = COMBINED_RAW.map((car) => {
   const extra = EXTRA_VERIFIED_REVIEWS[car.id];
   const imgOverride = VERIFIED_IMAGE_OVERRIDES[car.id];
-  const withImages: EVModel = imgOverride
-    ? {
-        ...car,
-        images: {
-          ...car.images,
-          ...imgOverride,
-        },
-      }
-    : car;
+  const sideUrl = VERIFIED_SIDE_IMAGE_URLS[car.id] ?? car.images.side ?? '';
+  const rawImages = {
+    ...car.images,
+    side: sideUrl,
+    ...(imgOverride ?? {}),
+  };
+  const withImages: EVModel = {
+    ...car,
+    images: {
+      front: toFastThumbUrl(rawImages.front),
+      side: toFastThumbUrl(rawImages.side),
+      rear: toFastThumbUrl(rawImages.rear),
+      dashboard: toFastThumbUrl(rawImages.dashboard),
+      rearSeats: toFastThumbUrl(rawImages.rearSeats),
+      trunkOpen: toFastThumbUrl(rawImages.trunkOpen),
+      hoodOpen: rawImages.hoodOpen ? toFastThumbUrl(rawImages.hoodOpen) : undefined,
+      centerConsole: rawImages.centerConsole ? toFastThumbUrl(rawImages.centerConsole) : undefined,
+      rearToFront: rawImages.rearToFront ? toFastThumbUrl(rawImages.rearToFront) : undefined,
+    },
+  };
 
-  const merged: EVModel = extra
+  const mergedBase: EVModel = extra
     ? {
         ...withImages,
         reviewsAndAudit: {
@@ -800,9 +1466,23 @@ export const FULL_EV_CATALOG: EnrichedEVModel[] = COMBINED_RAW.map((car) => {
       }
     : withImages;
 
+  const practicalAudit = getEVPracticalAudit(mergedBase);
+  const expandedReviews = buildTenProsAndTenCons(mergedBase, practicalAudit);
+
+  const merged: EVModel = {
+    ...mergedBase,
+    reviewsAndAudit: {
+      ...mergedBase.reviewsAndAudit,
+      pros: expandedReviews.pros,
+      consThai: expandedReviews.consThai,
+    },
+  };
+
   return {
     ...merged,
     highlights: buildHighlights(merged),
+    practicalAudit,
+    deep30Audit: getEV30PointDeepAudit(merged, practicalAudit),
     riskWarning: extra?.riskWarning,
     isNewAddition: NEW_ADDITION_IDS.has(car.id),
   };

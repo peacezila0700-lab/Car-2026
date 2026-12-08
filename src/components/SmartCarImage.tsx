@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Car } from 'lucide-react';
 
 interface SmartCarImageProps {
@@ -10,6 +10,34 @@ interface SmartCarImageProps {
   className?: string;
   imgClassName?: string;
   priority?: boolean;
+  fallbackSrc?: string;
+  fallbackRender?: ReactNode;
+}
+
+/**
+ * Convert raw `upload.wikimedia.org/wikipedia/commons/X/XY/File.jpg` URLs into
+ * official `thumb.wikimedia.org/wikipedia/commons/thumb/X/XY/File.jpg/960px-File.jpg`
+ * URLs which load 10x faster and never trigger Wikimedia's raw-file HTTP 429 rate limit.
+ */
+export function normalizeCarImageUrl(rawUrl: string): string {
+  if (!rawUrl) return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  const wikiMatch = trimmed.match(
+    /^https?:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/([0-9a-f]\/[0-9a-f]{2})\/([^/?#]+)$/i
+  );
+  if (wikiMatch) {
+    return `https://thumb.wikimedia.org/wikipedia/commons/thumb/${wikiMatch[1]}/${wikiMatch[2]}/960px-${wikiMatch[2]}`;
+  }
+  return trimmed;
+}
+
+function toWsrvProxy(rawUrl: string): string {
+  if (!rawUrl) return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('https://wsrv.nl/')) return trimmed;
+  const httpsUrl = trimmed.replace(/^http:\/\//i, 'https://');
+  return `https://wsrv.nl/?url=${encodeURIComponent(httpsUrl)}&w=1080&q=84&output=webp`;
 }
 
 export function SmartCarImage({
@@ -21,27 +49,64 @@ export function SmartCarImage({
   className = 'aspect-[16/10]',
   imgClassName = 'object-cover',
   priority = false,
+  fallbackSrc,
+  fallbackRender,
 }: SmartCarImageProps) {
-  const [currentSrc, setCurrentSrc] = useState(src);
-  const [triedHttps, setTriedHttps] = useState(false);
-  const [failed, setFailed] = useState(!src);
+  const initialUrl = normalizeCarImageUrl(src || fallbackSrc || '');
+  const [currentSrc, setCurrentSrc] = useState(initialUrl);
+  const [stage, setStage] = useState<'primary' | 'proxy' | 'raw' | 'fallback' | 'failed'>(
+    initialUrl ? 'primary' : 'failed'
+  );
 
   useEffect(() => {
-    setCurrentSrc(src);
-    setTriedHttps(false);
-    setFailed(!src);
-  }, [src]);
+    const nextUrl = normalizeCarImageUrl(src || fallbackSrc || '');
+    setCurrentSrc(nextUrl);
+    setStage(nextUrl ? 'primary' : 'failed');
+  }, [src, fallbackSrc]);
 
   const handleError = () => {
-    if (!triedHttps && currentSrc.startsWith('http://')) {
-      setTriedHttps(true);
-      setCurrentSrc(currentSrc.replace(/^http:\/\//, 'https://'));
+    const baseRaw = (src || '').trim().replace(/^http:\/\//i, 'https://');
+    if (stage === 'primary') {
+      const proxied = toWsrvProxy(baseRaw);
+      if (proxied && proxied !== currentSrc) {
+        setStage('proxy');
+        setCurrentSrc(proxied);
+        return;
+      }
+      if (baseRaw && baseRaw !== currentSrc) {
+        setStage('raw');
+        setCurrentSrc(baseRaw);
+        return;
+      }
+    }
+
+    if (stage === 'proxy' && baseRaw && baseRaw !== currentSrc) {
+      setStage('raw');
+      setCurrentSrc(baseRaw);
       return;
     }
-    setFailed(true);
+
+    if (stage !== 'fallback' && fallbackSrc && fallbackSrc.trim() && fallbackSrc !== src) {
+      setStage('fallback');
+      setCurrentSrc(normalizeCarImageUrl(fallbackSrc));
+      return;
+    }
+
+    setStage('failed');
   };
 
-  if (failed || !currentSrc) {
+  if (stage === 'failed' || !currentSrc) {
+    if (fallbackRender) {
+      return (
+        <div
+          className={`relative w-full overflow-hidden bg-slate-50 ${className}`}
+          role="img"
+          aria-label={alt}
+        >
+          {fallbackRender}
+        </div>
+      );
+    }
     return (
       <div
         className={`relative w-full overflow-hidden bg-slate-100 flex flex-col items-center justify-center text-center px-4 select-none ${className}`}
@@ -62,9 +127,7 @@ export function SmartCarImage({
           </div>
           <p className="text-[11px] font-semibold tracking-wider text-slate-500">{brand}</p>
           <p className="text-sm font-bold text-slate-800 leading-snug">{modelName}</p>
-          <p className="text-xs text-slate-500">
-            มุมภาพ: {angleLabel} · {src ? 'ภาพต้นทางโหลดไม่สำเร็จ' : 'ยังไม่มีภาพถ่ายมุมนี้'}
-          </p>
+          <p className="text-xs text-slate-500">มุมภาพ: {angleLabel}</p>
         </div>
       </div>
     );

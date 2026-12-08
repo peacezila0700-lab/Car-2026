@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { EVModel } from '../data/evData';
 import { getCarAngleSlides } from './CarAngleCarousel';
+import { EVAngleSchematic } from './EVAngleSchematic';
 import { SmartCarImage } from './SmartCarImage';
 
 interface PhotoLightboxProps {
@@ -58,7 +59,7 @@ export function PhotoLightbox({
         <div className="min-w-0">
           <p className="text-sm sm:text-base font-bold truncate">{car.name}</p>
           <p className="text-xs text-slate-300 tabular-nums">
-            มุมที่ {activeIndex + 1}/5: {current.fullLabel} (ปัดซ้าย-ขวา หรือใช้ปุ่มลูกศรเพื่อเปลี่ยนมุม)
+            มุมที่ {activeIndex + 1}/{slides.length}: {current.fullLabel} (ปัดซ้าย-ขวา หรือใช้ปุ่มลูกศรเพื่อเปลี่ยนมุม)
           </p>
         </div>
         <button
@@ -106,6 +107,11 @@ export function PhotoLightbox({
             className="aspect-[16/10] max-h-[72vh]"
             imgClassName="object-contain bg-slate-950"
             priority
+            fallbackRender={
+              current.schematicKey ? (
+                <EVAngleSchematic car={car} angle={current.schematicKey} />
+              ) : undefined
+            }
           />
         </div>
 
@@ -119,7 +125,7 @@ export function PhotoLightbox({
         </button>
       </div>
 
-      {/* 5-Angle Direct Jump Buttons */}
+      {/* 9-Angle Direct Jump Buttons */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {slides.map((slide, idx) => (
           <button

@@ -44,10 +44,14 @@ export interface EVReviewsAndAudit {
 
 export interface EVImages {
   front: string;
+  side?: string;
   rear: string;
   dashboard: string;
   rearSeats: string;
   trunkOpen: string;
+  hoodOpen?: string;
+  centerConsole?: string;
+  rearToFront?: string;
 }
 
 export interface EVModel {
@@ -1991,12 +1995,12 @@ export function getEVComputedMeta(car: EVModel): EVComputedMeta {
 
   let bodyGroup = "อื่นๆ";
   const bt = car.bodyType.toLowerCase();
-  if (bt.includes("pickup") || bt.includes("กระบะ")) bodyGroup = "กระบะไฟฟ้า";
+  if (bt.includes("pickup") || bt.includes("กระบะ") || bt.includes("multitruck")) bodyGroup = "กระบะไฟฟ้า";
   else if (bt.includes("mpv") || bt.includes("wagon")) bodyGroup = "MPV / Wagon";
-  else if (bt.includes("sedan") || bt.includes("fastback")) bodyGroup = "Sedan / Fastback";
   else if (bt.includes("boxy") || bt.includes("off-road")) bodyGroup = "Boxy Off-Road SUV";
-  else if (bt.includes("c-suv") || bt.includes("d-suv")) bodyGroup = "C-SUV / D-SUV";
   else if (bt.includes("b-suv")) bodyGroup = "B-SUV";
+  else if (bt.includes("c-suv") || bt.includes("d-suv") || bt.includes("suv")) bodyGroup = "C-SUV / D-SUV";
+  else if (bt.includes("sedan") || bt.includes("fastback") || bt.includes("coupe")) bodyGroup = "Sedan / Fastback";
   else if (bt.includes("hatchback") || bt.includes("city") || bt.includes("micro")) bodyGroup = "City Car / Hatchback";
 
   return {

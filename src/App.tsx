@@ -13,6 +13,7 @@ import { EVDetailPage } from './components/EVDetailPage';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { CompareView } from './components/CompareView';
 import { BuyersGuide } from './components/BuyersGuide';
+import { EVMatchmakerQuiz } from './components/EVMatchmakerQuiz';
 
 function readCarIdFromHash(): string | null {
   const hash = window.location.hash;
@@ -135,6 +136,28 @@ export default function App() {
           car.cabinAndTech.screens,
           car.cabinAndTech.seatsAndSteering,
           car.cabinAndTech.cameraAndApp,
+          car.practicalAudit.frunkDetail,
+          car.practicalAudit.hoodAndTailgatePowerDetail,
+          car.practicalAudit.startSystem,
+          car.practicalAudit.gloveboxDetail,
+          car.practicalAudit.mapDisplayDetail,
+          car.practicalAudit.rearComfortAndAc,
+          car.practicalAudit.rearAcControlDetail,
+          car.practicalAudit.lowSlungAndClearanceDetail,
+          car.practicalAudit.pedalAndDriverErgonomics,
+          car.practicalAudit.adasAndDrivingAidsDetail,
+          car.practicalAudit.softwareAndAppDetail,
+          car.practicalAudit.suspensionAndRideQuirks,
+          car.practicalAudit.homeChargerCost,
+          car.practicalAudit.sunroofAndShadeDetail,
+          car.practicalAudit.doorHandleAndEntryDetail,
+          car.practicalAudit.drivingModesAndAutopilotDetail,
+          car.practicalAudit.dashcamUsbAndSentryDetail,
+          car.practicalAudit.historicalBugsAndFixesDetail,
+          car.deep30Audit.homeCharging.conciseSummary,
+          ...car.deep30Audit.items.map((it) => `${it.title} ${it.shortLabel} ${it.detail}`),
+          ...car.reviewsAndAudit.pros,
+          ...car.reviewsAndAudit.consThai,
         ]
           .join(' ')
           .toLowerCase();
@@ -143,18 +166,24 @@ export default function App() {
 
       if (filters.budget === 'under500k' && meta.minPromoPrice > 500000) return false;
       if (
-        filters.budget === '500k-700k' &&
-        (meta.minPromoPrice <= 500000 || meta.minPromoPrice > 700000)
+        filters.budget === '500k-750k' &&
+        (meta.minPromoPrice <= 500000 || meta.minPromoPrice > 750000)
       ) {
         return false;
       }
       if (
-        filters.budget === '700k-850k' &&
-        (meta.minPromoPrice <= 700000 || meta.minPromoPrice > 850000)
+        filters.budget === '750k-1m' &&
+        (meta.minPromoPrice <= 750000 || meta.minPromoPrice > 1000000)
       ) {
         return false;
       }
-      if (filters.budget === '850k-1m' && meta.minPromoPrice <= 850000) return false;
+      if (
+        filters.budget === '1m-1.4m' &&
+        (meta.minPromoPrice <= 1000000 || meta.minPromoPrice > 1400000)
+      ) {
+        return false;
+      }
+      if (filters.budget === '1.4m-2m' && meta.minPromoPrice <= 1400000) return false;
 
       if (filters.bodyGroup !== 'all' && meta.bodyGroup !== filters.bodyGroup) return false;
 
@@ -167,6 +196,31 @@ export default function App() {
       if (filters.rwdOnly && !meta.isRWD) return false;
       if (filters.ventilatedSeats && !meta.hasVentilatedSeats) return false;
       if (filters.autoPark && !meta.hasAutoPark) return false;
+
+      if (filters.freeWallbox && !car.deep30Audit.homeCharging.isWallboxIncludedFree) {
+        return false;
+      }
+      if (
+        filters.roofShadeOrSolid &&
+        /ไม่มีม่าน/.test(car.practicalAudit.sunroofAndShadeDetail)
+      ) {
+        return false;
+      }
+      if (
+        filters.rearAcVent &&
+        /ไม่มีช่องแอร์หลัง/.test(car.practicalAudit.rearAcControlDetail)
+      ) {
+        return false;
+      }
+      if (
+        filters.easyDashcam &&
+        !/มีพอร์ต USB|มีระบบบันทึก|Sentry|DVR/i.test(car.practicalAudit.dashcamUsbAndSentryDetail)
+      ) {
+        return false;
+      }
+      if (filters.hasV2L && !/V2L/i.test(car.powerAndBattery.charging)) {
+        return false;
+      }
 
       return true;
     });
@@ -230,7 +284,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+    <div className="min-h-screen bg-[#F4F6F9] text-[#0F172A] flex flex-col">
       {/* Slim Auto-hide 48px Top Navbar */}
       <Navbar
         activeTab={activeTab}
@@ -241,7 +295,7 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="flex-1 pt-12 pb-20">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-7 sm:pt-9 space-y-6">
           {/* Dedicated Tabbed Vehicle Detail Page */}
           {activeTab === 'catalog' && selectedCar ? (
             <EVDetailPage
@@ -258,41 +312,36 @@ export default function App() {
           ) : activeTab === 'catalog' ? (
             <>
               {/* Clean Editorial Automotive Portal Masthead */}
-              <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200">
-                <div className="space-y-1.5 max-w-3xl">
-                  <p className="text-xs font-semibold text-[#1E3A8A]">
-                    แค็ตตาล็อกโบรชัวร์และฐานข้อมูลรถยนต์ไฟฟ้าในประเทศไทย · อัปเดต Motor Expo ธ.ค. 2569
+              <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200/80">
+                <div className="space-y-1.5 max-w-2xl">
+                  <p className="text-[13px] font-semibold text-[#1E3A8A]">
+                    ฐานข้อมูลและเปรียบเทียบรถยนต์ไฟฟ้าในประเทศไทย · อัปเดต Motor Expo ธ.ค. 2569
                   </p>
                   <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] text-balance">
-                    EV CATALOG THAILAND 2026 (งบไม่เกิน 1 ล้านบาท)
+                    EV CATALOG THAILAND 2026
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    คัดกรองและเทียบสเปครถยนต์ไฟฟ้าในไทยครบทุกกลุ่มตัวถัง เลื่อนดูรูปจริงครบทั้ง 5 มุมได้ทันทีบนการ์ด พร้อมข้อมูลข้อดี-ข้อเสียจริงและระดับความเสี่ยงศูนย์บริการ
+                  <p className="text-sm text-slate-600">
+                    รวมครบ {FULL_EV_CATALOG.length} รุ่นในงบไม่เกิน 2 ล้านบาท · ครบ 9 มุมภาพ (รวมเปิดกระโปรงหน้า คอนโซลกลาง หลังไปหน้า) เทียบพื้นที่ห้องโดยสาร เวลาชาร์จบ้าน/นอกบ้าน และฟีเจอร์ มี/ไม่มี
                   </p>
                 </div>
 
                 {/* Unboxed Inline Quantitative Summary */}
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm tabular-nums shrink-0">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm tabular-nums shrink-0">
                   <div>
-                    <span className="block text-[11px] text-slate-500">รวมทั้งหมด</span>
+                    <span className="block text-xs text-slate-500">รวมทั้งหมด</span>
                     <span className="font-extrabold text-[#0F172A]">{FULL_EV_CATALOG.length} รุ่น</span>
                   </div>
                   <div className="h-7 w-px bg-slate-200 hidden sm:block" />
                   <div>
-                    <span className="block text-[11px] text-slate-500">ราคาโปรเริ่มต้น</span>
+                    <span className="block text-xs text-slate-500">ราคาโปรเริ่มต้น</span>
                     <span className="font-extrabold text-[#D97706]">
                       {new Intl.NumberFormat('th-TH').format(catalogStats.lowest)} บ.
                     </span>
                   </div>
                   <div className="h-7 w-px bg-slate-200 hidden sm:block" />
                   <div>
-                    <span className="block text-[11px] text-slate-500">ประกอบไทย (CKD)</span>
+                    <span className="block text-xs text-slate-500">ประกอบไทย (CKD)</span>
                     <span className="font-extrabold text-[#1E3A8A]">{catalogStats.ckdCount} รุ่น</span>
-                  </div>
-                  <div className="h-7 w-px bg-slate-200 hidden sm:block" />
-                  <div>
-                    <span className="block text-[11px] text-slate-500">เตือนศูนย์ High Risk</span>
-                    <span className="font-extrabold text-red-700">{catalogStats.highRiskCount} รุ่น</span>
                   </div>
                 </div>
               </header>
@@ -310,9 +359,20 @@ export default function App() {
                 searchInputRef={searchInputRef}
               />
 
+              {/* Optional 5-Question EV Lifestyle Matchmaker */}
+              <EVMatchmakerQuiz
+                models={FULL_EV_CATALOG}
+                onOpenDetail={openCarDetail}
+                onCompareMatched={(ids) => {
+                  setCompareIds(ids.slice(0, 4));
+                  handleSelectTab('compare');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+
               {/* 2-Column Scannable Brochure Grid */}
               {filteredCars.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
+                <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3">
                   <p className="text-base font-bold text-[#0F172A]">
                     ไม่พบรุ่นรถยนต์ไฟฟ้าที่ตรงกับเงื่อนไขที่เลือก
                   </p>
@@ -322,13 +382,13 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setFilters(INITIAL_FILTERS)}
-                    className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-lg transition-colors cursor-pointer"
+                    className="px-4 py-2 text-sm font-semibold text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-xl transition-colors cursor-pointer"
                   >
                     แสดงรถทั้งหมด {FULL_EV_CATALOG.length} รุ่น
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
                   {filteredCars.map((car, index) => (
                     <EVBrochureCard
                       key={car.id}
@@ -340,7 +400,7 @@ export default function App() {
                       onOpenLightbox={(targetCar, angleIdx) =>
                         setLightboxState({ car: targetCar, angleIndex: angleIdx })
                       }
-                      priority={index < 4}
+                      priority={index < 6}
                     />
                   ))}
                 </div>
@@ -367,7 +427,7 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
           <p className="font-semibold text-slate-700">
-            EV CATALOG THAILAND 2026 — ฐานข้อมูลรถยนต์ไฟฟ้าในไทย งบไม่เกิน 1 ล้านบาท ({FULL_EV_CATALOG.length} รุ่น)
+            EV CATALOG THAILAND 2026 — ฐานข้อมูลรถยนต์ไฟฟ้าในไทย งบไม่เกิน 2 ล้านบาท ({FULL_EV_CATALOG.length} รุ่น)
           </p>
           <p>
             อ้างอิงราคาและข้อมูลจริงในตลาดไทยปี 2568–2569 · โปรดตรวจสอบของแถม ดอกเบี้ย และสถานะศูนย์บริการใกล้บ้านก่อนวางเงินจอง
@@ -428,7 +488,7 @@ export default function App() {
         </button>
       )}
 
-      {/* Shared Fullscreen 5-Angle Swipeable Lightbox */}
+      {/* Shared Fullscreen 9-Angle Swipeable Lightbox */}
       {lightboxState && (
         <PhotoLightbox
           car={lightboxState.car}

@@ -9,7 +9,13 @@ import {
 } from 'lucide-react';
 import type { OriginFilter, TierLevel } from '../data/evData';
 
-export type BudgetRange = 'all' | 'under500k' | '500k-700k' | '700k-850k' | '850k-1m';
+export type BudgetRange =
+  | 'all'
+  | 'under500k'
+  | '500k-750k'
+  | '750k-1m'
+  | '1m-1.4m'
+  | '1.4m-2m';
 export type SortOption = 'default' | 'price-asc' | 'price-desc' | 'dc-desc' | 'range-desc';
 
 export interface FilterState {
@@ -22,6 +28,11 @@ export interface FilterState {
   rwdOnly: boolean;
   ventilatedSeats: boolean;
   autoPark: boolean;
+  roofShadeOrSolid: boolean;
+  freeWallbox: boolean;
+  rearAcVent: boolean;
+  easyDashcam: boolean;
+  hasV2L: boolean;
   sortBy: SortOption;
 }
 
@@ -35,6 +46,11 @@ export const INITIAL_FILTERS: FilterState = {
   rwdOnly: false,
   ventilatedSeats: false,
   autoPark: false,
+  roofShadeOrSolid: false,
+  freeWallbox: false,
+  rearAcVent: false,
+  easyDashcam: false,
+  hasV2L: false,
   sortBy: 'default',
 };
 
@@ -60,6 +76,11 @@ export function countActiveFilters(filters: FilterState): number {
   if (filters.rwdOnly) count++;
   if (filters.ventilatedSeats) count++;
   if (filters.autoPark) count++;
+  if (filters.roofShadeOrSolid) count++;
+  if (filters.freeWallbox) count++;
+  if (filters.rearAcVent) count++;
+  if (filters.easyDashcam) count++;
+  if (filters.hasV2L) count++;
   return count;
 }
 
@@ -75,14 +96,16 @@ export function FilterPanel({
   searchInputRef,
 }: FilterPanelProps) {
   const activeCount = countActiveFilters(filters);
-  const hasAnyFilter = activeCount > 0 || filters.query.trim().length > 0 || filters.sortBy !== 'default';
+  const hasAnyFilter =
+    activeCount > 0 || filters.query.trim().length > 0 || filters.sortBy !== 'default';
 
   const budgetOptions: { id: BudgetRange; label: string }[] = [
     { id: 'all', label: 'ทุกงบประมาณ' },
     { id: 'under500k', label: 'ไม่เกิน 5 แสน' },
-    { id: '500k-700k', label: '5 – 7 แสน' },
-    { id: '700k-850k', label: '7 – 8.5 แสน' },
-    { id: '850k-1m', label: '8.5 แสน – 1 ล้าน' },
+    { id: '500k-750k', label: '5 – 7.5 แสน' },
+    { id: '750k-1m', label: '7.5 แสน – 1 ล้าน' },
+    { id: '1m-1.4m', label: '1 – 1.4 ล้าน' },
+    { id: '1.4m-2m', label: '1.4 – 2 ล้าน' },
   ];
 
   const originOptions: { id: OriginFilter; label: string }[] = [
@@ -100,9 +123,23 @@ export function FilterPanel({
   ];
 
   const featureToggles: {
-    key: 'dc100Plus' | 'rwdOnly' | 'ventilatedSeats' | 'autoPark';
+    key:
+      | 'dc100Plus'
+      | 'rwdOnly'
+      | 'ventilatedSeats'
+      | 'autoPark'
+      | 'roofShadeOrSolid'
+      | 'freeWallbox'
+      | 'rearAcVent'
+      | 'easyDashcam'
+      | 'hasV2L';
     label: string;
   }[] = [
+    { key: 'freeWallbox', label: 'แถมฟรีตู้ไฟชาร์จบ้าน (Wallbox)' },
+    { key: 'roofShadeOrSolid', label: 'ไม่ร้อนหัว (มีม่านบังแดดหลังคา / หลังคาทึบ)' },
+    { key: 'rearAcVent', label: 'มีช่องแอร์ด้านหลัง' },
+    { key: 'easyDashcam', label: 'ต่อกล้องหน้าง่าย (มี USB กระจกหลัง / DVR โรงงาน)' },
+    { key: 'hasV2L', label: 'มีจ่ายไฟแคมป์ปิ้ง V2L 220V' },
     { key: 'dc100Plus', label: 'ชาร์จเร็ว DC ≥ 100 kW' },
     { key: 'rwdOnly', label: 'ขับเคลื่อนล้อหลัง (RWD)' },
     { key: 'ventilatedSeats', label: 'มีเบาะเป่าลมคู่หน้า' },
@@ -113,44 +150,42 @@ export function FilterPanel({
     <section
       id="catalog-filter-bar"
       aria-label="ค้นหาและคัดกรองรถยนต์ไฟฟ้า"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5"
+      className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-4"
     >
-      {/* Top row: search + sort + collapse trigger */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        {/* Search input */}
+      {/* Row 1: Search Input + Sort Dropdown + Filter Drawer Button */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3.5">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
             value={filters.query}
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
-            placeholder="ค้นหาชื่อรุ่น ยี่ห้อ สเปค เช่น BYD, MG4, Frunk, Multi-link, ตู้เย็น, 7 ที่นั่ง..."
-            className="w-full h-10 pl-10 pr-9 text-sm bg-[#F8FAFC] border border-slate-200 rounded-lg text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A] focus:bg-white transition-colors"
+            placeholder="ค้นหาชื่อรุ่น ยี่ห้อ หรือสเปค เช่น Atto 3, Sealion 7, Tesla, แอร์หลัง, ม่านหลังคา..."
+            className="w-full h-11 pl-11 pr-10 text-sm bg-slate-50 border border-slate-200 rounded-xl text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A] focus:bg-white transition-colors"
           />
           {filters.query && (
             <button
               type="button"
               onClick={() => onChange({ ...filters, query: '' })}
               aria-label="ล้างคำค้นหา"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Right controls */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2">
-            <label htmlFor="sort-select" className="text-xs font-medium text-slate-500 whitespace-nowrap">
-              เรียงตาม
+            <label htmlFor="sort-select" className="text-[13px] font-medium text-slate-500 whitespace-nowrap">
+              เรียงตาม:
             </label>
             <select
               id="sort-select"
               value={filters.sortBy}
               onChange={(e) => onChange({ ...filters, sortBy: e.target.value as SortOption })}
-              className="h-10 px-3 text-xs sm:text-sm font-medium bg-[#F8FAFC] border border-slate-200 rounded-lg text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] cursor-pointer"
+              className="h-11 px-3.5 text-[13px] sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] cursor-pointer"
             >
               <option value="default">กลุ่มตัวถัง (ค่าเริ่มต้น)</option>
               <option value="price-asc">ราคาโปร: ต่ำ → สูง</option>
@@ -164,16 +199,14 @@ export function FilterPanel({
             type="button"
             onClick={onToggleExpand}
             aria-expanded={isExpanded}
-            className={`h-10 px-3.5 inline-flex items-center gap-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`h-11 px-4 inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isExpanded || activeCount > 0
                 ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] hover:bg-[#172E6E]'
                 : 'bg-white text-[#0F172A] border-slate-200 hover:bg-slate-50'
             }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
-            <span>
-              ตัวกรองละเอียด{activeCount > 0 ? ` (${activeCount})` : ''}
-            </span>
+            <span>ตัวกรองสเปค{activeCount > 0 ? ` (${activeCount})` : ''}</span>
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
@@ -181,7 +214,7 @@ export function FilterPanel({
             <button
               type="button"
               onClick={onReset}
-              className="h-10 px-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F172A] bg-slate-100 hover:bg-slate-200/70 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-11 px-3.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-[#0F172A] bg-slate-100 hover:bg-slate-200/70 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>ล้างค่า</span>
@@ -190,42 +223,46 @@ export function FilterPanel({
         </div>
       </div>
 
-      {/* Collapsible Filter Drawer */}
-      {isExpanded && (
-        <div className="mt-4 pt-4 border-t border-slate-200 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {/* Budget */}
-            <div>
-              <p className="text-xs font-semibold text-slate-700 mb-2">งบประมาณ (ราคาโปรเริ่มต้น)</p>
-              <div className="flex flex-wrap gap-1.5">
-                {budgetOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => onChange({ ...filters, budget: opt.id })}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-                      filters.budget === opt.id
-                        ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                        : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+      {/* Row 2: Clean Budget Segmented Filter + Count */}
+      <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {budgetOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChange({ ...filters, budget: opt.id })}
+              className={`px-3.5 py-1.5 text-[13px] font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                filters.budget === opt.id
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
 
+        <p className="text-[13px] text-slate-500 tabular-nums">
+          แสดง <strong className="text-[#0F172A] font-bold">{filteredCount}</strong> จาก{' '}
+          <strong className="text-[#0F172A] font-bold">{totalCount}</strong> รุ่น
+        </p>
+      </div>
+
+      {/* Collapsible Detailed Filter Drawer */}
+      {isExpanded && (
+        <div className="pt-4 border-t border-slate-200 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Body Type */}
             <div>
-              <p className="text-xs font-semibold text-slate-700 mb-2">ประเภทตัวถัง</p>
+              <p className="text-[13px] font-bold text-slate-800 mb-2.5">ประเภทตัวถัง</p>
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => onChange({ ...filters, bodyGroup: 'all' })}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`px-3 py-1.5 text-[13px] font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                     filters.bodyGroup === 'all'
                       ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                      : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-slate-300'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   ทุกตัวถัง
@@ -235,10 +272,10 @@ export function FilterPanel({
                     key={group}
                     type="button"
                     onClick={() => onChange({ ...filters, bodyGroup: group })}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 text-[13px] font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                       filters.bodyGroup === group
                         ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                        : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-slate-300'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     {group}
@@ -249,17 +286,17 @@ export function FilterPanel({
 
             {/* Origin */}
             <div>
-              <p className="text-xs font-semibold text-slate-700 mb-2">แหล่งผลิต</p>
+              <p className="text-[13px] font-bold text-slate-800 mb-2.5">แหล่งผลิต</p>
               <div className="flex flex-wrap gap-1.5">
                 {originOptions.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => onChange({ ...filters, origin: opt.id })}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 text-[13px] font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                       filters.origin === opt.id
                         ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                        : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-slate-300'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     {opt.label}
@@ -270,17 +307,17 @@ export function FilterPanel({
 
             {/* Service Tier */}
             <div>
-              <p className="text-xs font-semibold text-slate-700 mb-2">ระดับความน่าเชื่อถือศูนย์บริการ</p>
+              <p className="text-[13px] font-bold text-slate-800 mb-2.5">ความน่าเชื่อถือศูนย์บริการ</p>
               <div className="flex flex-wrap gap-1.5">
                 {tierOptions.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => onChange({ ...filters, tier: opt.id })}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 text-[13px] font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                       filters.tier === opt.id
                         ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                        : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-slate-300'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     {opt.label}
@@ -290,11 +327,11 @@ export function FilterPanel({
             </div>
           </div>
 
-          {/* Spec Feature Toggles */}
-          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <span className="text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0">
-              กรองตามสเปคเด่น:
-            </span>
+          {/* Practical Feature Toggles */}
+          <div className="pt-4 border-t border-slate-100 space-y-2.5">
+            <p className="text-[13px] font-bold text-slate-800">
+              กรองตามฟีเจอร์และการใช้งานจริง:
+            </p>
             <div className="flex flex-wrap gap-2">
               {featureToggles.map((toggle) => {
                 const active = filters[toggle.key];
@@ -303,9 +340,9 @@ export function FilterPanel({
                     key={toggle.key}
                     type="button"
                     onClick={() => onChange({ ...filters, [toggle.key]: !active })}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3.5 py-2 text-[13px] font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-[#D97706] text-white border-[#D97706]'
+                        ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                     }`}
                   >
@@ -318,17 +355,6 @@ export function FilterPanel({
           </div>
         </div>
       )}
-
-      {/* Results counter summary line */}
-      <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-        <p className="tabular-nums">
-          แสดงผล <strong className="text-[#0F172A] font-semibold">{filteredCount}</strong> จากทั้งหมด{' '}
-          <strong className="text-[#0F172A] font-semibold">{totalCount}</strong> รุ่น
-        </p>
-        <p className="text-slate-500">
-          ราคาอัปเดตแคมเปญ Motor Expo ธ.ค. 2569 · กดสลับมุมภาพหรือคลิกดูรายละเอียดครบ 5 มุมได้ทุกรุ่น
-        </p>
-      </div>
     </section>
   );
 }

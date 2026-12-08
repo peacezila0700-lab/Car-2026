@@ -1,20 +1,12 @@
-import { useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  GitCompareArrows,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, Check, GitCompareArrows } from 'lucide-react';
 import { formatTHB, getEVComputedMeta, type TierLevel } from '../data/evData';
 import {
   getShortGroundClearance,
   getShortRealRange,
   type EnrichedEVModel,
 } from '../data/evEnrichment';
+import { parseEVMetrics } from '../data/evMetrics';
+import { getChargingSummary, getConciseEVSummary } from '../utils/evSummary';
 import { CarAngleCarousel } from './CarAngleCarousel';
 
 interface EVBrochureCardProps {
@@ -27,20 +19,16 @@ interface EVBrochureCardProps {
   priority?: boolean;
 }
 
-function getTierBadgeStyle(tierLevel: TierLevel): {
-  textClass: string;
-  label: string;
-  isRisky: boolean;
-} {
+function getTierShort(tierLevel: TierLevel): { textClass: string; label: string } {
   switch (tierLevel) {
     case 'Tier 1':
-      return { textClass: 'text-emerald-800', label: 'ศูนย์ Tier 1', isRisky: false };
+      return { textClass: 'text-emerald-700', label: 'ศูนย์ Tier 1' };
     case 'Tier 2':
-      return { textClass: 'text-[#1E3A8A]', label: 'ศูนย์ Tier 2', isRisky: false };
+      return { textClass: 'text-slate-600', label: 'ศูนย์ Tier 2' };
     case 'Tier 3':
-      return { textClass: 'text-amber-800', label: 'ศูนย์ Tier 3', isRisky: true };
+      return { textClass: 'text-amber-700', label: 'ศูนย์ Tier 3' };
     case 'High Risk':
-      return { textClass: 'text-red-700', label: 'High Risk ศูนย์/อะไหล่', isRisky: true };
+      return { textClass: 'text-red-700', label: 'ระวังศูนย์/อะไหล่' };
   }
 }
 
@@ -53,194 +41,144 @@ export function EVBrochureCard({
   onOpenLightbox,
   priority = false,
 }: EVBrochureCardProps) {
-  const [trimsExpanded, setTrimsExpanded] = useState(false);
-
   const meta = getEVComputedMeta(car);
-  const tierInfo = getTierBadgeStyle(meta.tierLevel);
+  const metrics = parseEVMetrics(car);
+  const tierInfo = getTierShort(meta.tierLevel);
+  const summary = getConciseEVSummary(car);
+  const charging = getChargingSummary(car);
 
   const cheapestTrim = car.trims.reduce((min, cur) =>
     cur.promoPrice < min.promoPrice ? cur : min
   );
-  const maxDiscount = meta.maxDiscount;
+  const driveTag = meta.isAWD ? 'AWD' : meta.isRWD ? 'RWD' : 'FWD';
 
   return (
-    <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col transition-shadow duration-200 hover:shadow-md">
-      {/* Direct 5-Angle Swipeable Photo Carousel */}
+    <article className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+      {/* Clean Photo with Subtle Left/Right 9-Angle Arrows */}
       <CarAngleCarousel
         car={car}
+        hideAngleBar={true}
         onOpenLightbox={(angleIdx) => onOpenLightbox(car, angleIdx)}
         priority={priority}
       />
 
-      {/* Scannable Card Body */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+      {/* Clean Scannable Card Body — Performance, Dimensions & Charging Time/Cost */}
+      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-3.5">
-          {/* Unboxed Metadata Line: Brand · Body · Origin · Service Tier */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-            <div className="flex flex-wrap items-center gap-x-1.5 text-slate-500">
-              <span className="font-bold text-[#1E3A8A]">{car.brand}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-medium text-slate-700">{car.bodyType}</span>
-              <span aria-hidden="true">·</span>
-              <span>{meta.originLabel}</span>
+          {/* 1. Quiet Metadata + Title + Price */}
+          <div>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
+              <span className="truncate">
+                <strong className="text-[#1E3A8A] font-bold">{car.brand}</strong> · {car.bodyType}
+              </span>
+              <span className={`font-semibold shrink-0 ${tierInfo.textClass}`}>
+                {tierInfo.label}
+              </span>
             </div>
 
-            <div className={`inline-flex items-center gap-1 font-bold ${tierInfo.textClass}`}>
-              {tierInfo.isRisky ? (
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{tierInfo.label}</span>
-            </div>
-          </div>
-
-          {/* Model Name + Starting Promo Price */}
-          <div className="flex items-start justify-between gap-3">
             <button
               type="button"
               onClick={() => onOpenDetail(car)}
-              className="text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A8A] rounded"
+              className="text-left group cursor-pointer block w-full focus-visible:outline-2 focus-visible:outline-[#1E3A8A] rounded"
             >
-              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0F172A] group-hover:text-[#1E3A8A] transition-colors leading-snug">
+              <h2 className="text-lg font-extrabold tracking-tight text-[#0F172A] group-hover:text-[#1E3A8A] transition-colors truncate">
                 {car.name}
               </h2>
             </button>
 
-            <div className="text-right shrink-0 tabular-nums">
-              <p className="text-[11px] font-medium text-slate-500">
-                {car.trims.length > 1 ? 'เริ่มต้นโปร 2026' : 'ราคาโปร 2026'}
-              </p>
-              <p className="text-lg sm:text-xl font-extrabold text-[#D97706] leading-tight whitespace-nowrap">
+            <div className="flex items-baseline gap-2 mt-1 tabular-nums">
+              <span className="text-xl font-extrabold text-[#D97706]">
                 {formatTHB(cheapestTrim.promoPrice)}
-              </p>
-              {maxDiscount > 0 && (
-                <p className="text-[11px] font-semibold text-[#D97706]">
-                  ลดสูงสุด {new Intl.NumberFormat('th-TH').format(maxDiscount)} บ.
-                </p>
+              </span>
+              {car.trims.length > 1 && (
+                <span className="text-xs text-slate-500">({car.trims.length} รุ่นย่อย)</span>
               )}
             </div>
           </div>
 
-          {/* High Risk / Critical Warning Callout (No thick left border — subtle all-around border) */}
-          {car.riskWarning && (
-            <div className="p-2.5 rounded-lg bg-red-50/80 border border-red-200 text-xs text-red-900 flex items-start gap-2 leading-relaxed">
-              <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
-              <span>{car.riskWarning}</span>
+          {/* 2. Performance, Size & Charging Time/Cost 6-Stat Grid */}
+          <div className="grid grid-cols-3 gap-x-2 gap-y-3 py-3 border-y border-slate-100 tabular-nums">
+            <div>
+              <span className="block text-[11px] text-slate-500">ระยะวิ่งจริง / แบต</span>
+              <span className="block text-[13.5px] font-extrabold text-[#0F172A]">
+                {getShortRealRange(car)}
+              </span>
+              <span className="block text-[11px] text-slate-500 truncate">
+                {metrics.batteryKwh} kWh
+              </span>
             </div>
-          )}
 
-          {/* 4-Metric Key Spec Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-3 border-y border-slate-100 text-xs tabular-nums">
-            <div>
-              <span className="block text-[11px] text-slate-500">วิ่งจริงราว</span>
-              <span className="font-bold text-[#0F172A]">{getShortRealRange(car)}</span>
-            </div>
-            <div>
-              <span className="block text-[11px] text-slate-500">ชาร์จ DC สูงสุด</span>
-              <span className={`font-bold ${meta.maxDcKw >= 100 ? 'text-[#1E3A8A]' : 'text-[#0F172A]'}`}>
-                {meta.maxDcKw > 0 ? `${meta.maxDcKw} kW` : 'AC เท่านั้น'}
+            <div className="border-x border-slate-100 px-2">
+              <span className="block text-[11px] text-slate-500">ชาร์จข้างนอก DC</span>
+              <span className="block text-[13.5px] font-extrabold text-[#1E3A8A]">
+                {charging.supportsDc ? `${charging.dcPeakKw} kW` : 'AC เท่านั้น'}
+              </span>
+              <span className="block text-[11px] text-slate-600 truncate" title={charging.dcTimeText}>
+                {charging.supportsDc ? charging.dcTimeText : 'ไม่รองรับ DC'}
               </span>
             </div>
+
             <div>
-              <span className="block text-[11px] text-slate-500">ขับเคลื่อน / กำลัง</span>
-              <span className="font-bold text-[#0F172A]">
-                {meta.isAWD ? 'AWD' : meta.isRWD ? 'RWD' : 'FWD'}{' '}
-                {meta.maxHorsepower > 0 ? `· ${meta.maxHorsepower} hp` : ''}
+              <span className="block text-[11px] text-slate-500">กำลัง / 0–100</span>
+              <span className="block text-[13.5px] font-extrabold text-[#0F172A]">
+                {meta.maxHorsepower} แรงม้า
+              </span>
+              <span className="block text-[11px] text-slate-500 truncate">
+                {driveTag} · {summary.accelShort}
               </span>
             </div>
+
             <div>
-              <span className="block text-[11px] text-slate-500">ใต้ท้องรถ</span>
-              <span className="font-bold text-[#0F172A]">{getShortGroundClearance(car)}</span>
+              <span className="block text-[11px] text-slate-500">ขนาด / ใต้ท้อง</span>
+              <span className="block text-[13.5px] font-bold text-[#0F172A]">
+                ยาว {(metrics.lengthMm / 1000).toFixed(2)} ม.
+              </span>
+              <span className="block text-[11px] text-slate-500 truncate">
+                ใต้ท้อง {getShortGroundClearance(car)}
+              </span>
+            </div>
+
+            <div className="border-x border-slate-100 px-2">
+              <span className="block text-[11px] text-slate-500">ชาร์จบ้าน AC</span>
+              <span className="block text-[13.5px] font-bold text-[#0F172A]">
+                ~{charging.home20To80Minutes} น.
+              </span>
+              <span className="block text-[11px] text-slate-500 truncate">
+                {charging.homeAcKw} kW (20–80%)
+              </span>
+            </div>
+
+            <div>
+              <span className="block text-[11px] text-slate-500">ค่าไฟต่อครั้ง</span>
+              <span className="block text-[13.5px] font-bold text-emerald-700">
+                บ้าน ~{charging.homeTou20To80Baht} บ.
+              </span>
+              <span className="block text-[11px] text-slate-500 truncate">
+                {charging.supportsDc ? `DC ~${charging.dcCost20To80Baht} บ.` : `เต็ม ~${charging.homeTouFullBaht} บ.`}
+              </span>
             </div>
           </div>
 
-          {/* Standout Highlights (Unboxed concise inline items) */}
-          <div className="space-y-2 text-xs leading-relaxed">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
-              <span className="font-bold text-[#1E3A8A]">จุดเด่น:</span>
-              {car.highlights.map((hl, idx) => (
-                <span key={idx} className="inline-flex items-center gap-1.5">
-                  {idx > 0 && <span aria-hidden="true" className="text-slate-300">·</span>}
-                  <span className="font-medium text-[#0F172A]">{hl}</span>
-                </span>
-              ))}
-            </div>
-
-            {/* Concise Honest Pros & Cons Teaser */}
-            <div className="grid grid-cols-1 gap-1.5 pt-1">
-              <p className="flex gap-1.5 text-slate-700">
-                <span className="font-bold text-emerald-700 shrink-0">+</span>
-                <span className="line-clamp-2">{car.reviewsAndAudit.pros[0]}</span>
-              </p>
-              <p className="flex gap-1.5 text-slate-700">
-                <span className="font-bold text-red-600 shrink-0">−</span>
-                <span className="line-clamp-2">{car.reviewsAndAudit.consThai[0]}</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Compact Expandable Sub-models Price List */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setTrimsExpanded((prev) => !prev)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1E3A8A] transition-colors cursor-pointer"
-            >
-              <span>
-                {trimsExpanded
-                  ? 'ซ่อนรายละเอียดราคาแต่ละรุ่นย่อย'
-                  : `ดูราคาครบทั้ง ${car.trims.length} รุ่นย่อย`}
-              </span>
-              {trimsExpanded ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            {trimsExpanded && (
-              <div className="mt-2 pt-2 border-t border-slate-100 divide-y divide-slate-100 text-xs">
-                {car.trims.map((trim) => {
-                  const discount = Math.max(0, trim.listPrice - trim.promoPrice);
-                  return (
-                    <div key={trim.name} className="py-2 flex items-baseline justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-bold text-[#0F172A]">{trim.name}</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{trim.note}</p>
-                      </div>
-                      <div className="text-right shrink-0 tabular-nums">
-                        <p className="font-bold text-[#D97706] whitespace-nowrap">
-                          {formatTHB(trim.promoPrice)}
-                        </p>
-                        {discount > 0 && (
-                          <p className="text-[11px] text-slate-400 line-through whitespace-nowrap">
-                            {formatTHB(trim.listPrice)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          {/* 3. Crisp 2-Line Human Verdict */}
+          <div className="space-y-1.5 text-[13px] leading-snug">
+            <p className="text-slate-700 truncate" title={summary.shortPro}>
+              <span className="font-bold text-emerald-700">ข้อดี: </span>
+              {summary.shortPro}
+            </p>
+            <p className="text-slate-600 truncate" title={summary.shortCon}>
+              <span className="font-bold text-amber-700">ข้อเสีย: </span>
+              {summary.shortCon}
+            </p>
           </div>
         </div>
 
-        {/* Clean Action Footer */}
+        {/* 4. Clean 2-Button Footer */}
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => onToggleCompare(car.id)}
             disabled={!isCompared && !canAddCompare}
-            title={
-              !isCompared && !canAddCompare
-                ? 'เลือกเปรียบเทียบได้สูงสุด 4 รุ่น'
-                : isCompared
-                  ? 'นำออกจากตารางเปรียบเทียบ'
-                  : 'เพิ่มเข้าตารางเปรียบเทียบ'
-            }
-            className={`h-9 px-3 inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+            className={`h-9 px-3 inline-flex items-center gap-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               isCompared
                 ? 'bg-[#1E3A8A]/10 text-[#1E3A8A] border-[#1E3A8A]'
                 : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:text-[#0F172A]'
@@ -249,12 +187,12 @@ export function EVBrochureCard({
             {isCompared ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>เทียบอยู่</span>
+                <span>เลือกแล้ว</span>
               </>
             ) : (
               <>
                 <GitCompareArrows className="w-3.5 h-3.5" />
-                <span>เปรียบเทียบ</span>
+                <span>เทียบ</span>
               </>
             )}
           </button>
@@ -262,9 +200,9 @@ export function EVBrochureCard({
           <button
             type="button"
             onClick={() => onOpenDetail(car)}
-            className="h-9 px-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 flex-1 px-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
           >
-            <span>ดูสเปคเต็ม &amp; รีวิวเจาะลึก</span>
+            <span>ดูสเปค &amp; ผังห้องโดยสาร</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
