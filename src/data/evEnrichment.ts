@@ -1220,6 +1220,11 @@ function toFastThumbUrl(url: string | undefined): string {
   return url.trim();
 }
 
+function cleanFirstClause(text: string): string {
+  const parts = text.split(' · ');
+  return parts[0].trim();
+}
+
 function buildTenProsAndTenCons(
   car: EVModel,
   audit: EVPracticalAudit
@@ -1323,12 +1328,13 @@ function buildTenProsAndTenCons(
   }
 
   // 6. Roof / Sunshade Advantage
-  if (/มีม่านบังแดดไฟฟ้า/.test(audit.sunroofAndShadeDetail)) {
+  const shadePositiveText = audit.sunroofAndShadeDetail.replace(/(?:ไม่มี|ไม่ได้มี)ม่าน[^/.·)\n]*/gi, '');
+  if (/มีม่านบังแดดไฟฟ้า|ม่านบังแดดไฟฟ้า|Electric Sunshade|Electric Rollblind/i.test(shadePositiveText)) {
     addPro(
       `หลังคากระจกมาพร้อมม่านบังแดดไฟฟ้าจากโรงงาน ปิดกันแดดเมืองไทยได้ทันทีโดยไม่ต้องซื้อม่านเสริม`,
       /ม่านบังแดด|หลังคากระจก|ซันรูฟ|Sunroof/i
     );
-  } else if (/หลังคาเหล็กทึบ/.test(audit.sunroofAndShadeDetail)) {
+  } else if (/^เป็นหลังคาเหล็กทึบ/i.test(audit.sunroofAndShadeDetail.trim())) {
     addPro(
       `หลังคาเหล็กทึบบุฉนวนกันความร้อน ไม่สะสมความร้อนเหนือศีรษะตอนจอดตากแดด และลดโอกาสหินดีดใส่หลังคากระจก`,
       /หลังคาทึบ|หลังคาเหล็ก|ไม่ร้อนหัว/
@@ -1342,7 +1348,7 @@ function buildTenProsAndTenCons(
 
   // 7. Dashcam USB / Built-in DVR / Sentry Mode
   addPro(
-    `ระบบกล้องและความปลอดภัยรอบคัน: ${audit.dashcamUsbAndSentryDetail.split('/')[0].trim()}`,
+    `ระบบกล้องและความปลอดภัยรอบคัน: ${cleanFirstClause(audit.dashcamUsbAndSentryDetail)}`,
     /กล้องหน้ารถ|กล้อง\s*360|Sentry|DVR|บันทึกรอบคัน/i
   );
 
@@ -1354,13 +1360,13 @@ function buildTenProsAndTenCons(
 
   // 9. Practical Cargo, Frunk & Rear Space
   addPro(
-    `พื้นที่เก็บสัมภาระอเนกประสงค์: ท้ายรถจุ ${car.rearAndCargo.trunkCapacity} (${audit.frunkDetail.split('/')[0].trim()})`,
+    `พื้นที่เก็บสัมภาระอเนกประสงค์: ท้ายรถจุ ${car.rearAndCargo.trunkCapacity} (${cleanFirstClause(audit.frunkDetail)})`,
     /ท้ายรถ|สัมภาระ|Frunk|เก็บของ|พับเบาะ/i
   );
 
   // 10. Driving Modes, Service Network & Cabin Comfort
   addPro(
-    `โหมดการขับขี่และเครือข่ายศูนย์บริการ: ${audit.drivingModesAndAutopilotDetail.split('/')[0].trim()} · ${car.tier}`,
+    `โหมดการขับขี่และเครือข่ายศูนย์บริการ: ${cleanFirstClause(audit.drivingModesAndAutopilotDetail)} · ${car.tier}`,
     /ศูนย์บริการ|ศูนย์\s*|Tier|โหมดการขับขี่|ช่วยจอด/i
   );
   addPro(
@@ -1376,14 +1382,18 @@ function buildTenProsAndTenCons(
   // 1. Ground Clearance / Speed Bump or Body Height Quirk
   const gcMatch = car.dimensions.groundClearance.match(/(\d{3})/);
   const gcMm = gcMatch ? Number(gcMatch[1]) : 150;
+  const thirdDimRaw = car.dimensions.w_l_h.split('x')[2]?.trim() || '';
+  const heightNumMatch = thirdDimRaw.match(/(\d[\d,]*)\s*มม\.?/);
+  const heightMm = heightNumMatch ? parseInt(heightNumMatch[1].replace(/,/g, ''), 10) : 1550;
+  const isTallBodyType = /SUV|MPV|Boxy|Pickup|Wagon/i.test(car.bodyType);
   if (gcMm <= 145) {
     addCon(
       `ความสูงใต้ท้องรถค่อนข้างเตี้ย (${car.dimensions.groundClearance}) เมื่อนั่งเต็มคันข้ามลูกระนาดสูงหรือลงทางลาดห้างชันต้องชะลอหยอด`,
       /ใต้ท้อง|เตี้ย|ลูกระนาด|ครูด|ขูด/
     );
-  } else {
+  } else if (isTallBodyType && heightMm >= 1600) {
     addCon(
-      `ตัวรถทรงสูง (${car.dimensions.w_l_h.split('x')[2]?.trim() || ''}) เวลามีลมปะทะด้านข้างบนทางด่วนหรือเข้าโค้งเร็วจะมีอาการโยนตัวมากกว่ารถเก๋ง`,
+      `ตัวรถทรงสูง (${heightMm.toLocaleString('en-US')} มม.) เวลามีลมปะทะด้านข้างบนทางด่วนหรือเข้าโค้งเร็วจะมีอาการโยนตัวมากกว่ารถเก๋ง`,
       /โยนตัว|โคลง|ทรงสูง|ลมปะทะ/
     );
   }
@@ -1394,7 +1404,7 @@ function buildTenProsAndTenCons(
       `หลังคากระจก Panoramic ไม่มีม่านบังแดดไฟฟ้าจากโรงงาน แดดเที่ยงในไทยจะมีไอร้อนแผ่ลงศีรษะ ต้องติดฟิล์มกันร้อนเกรดสูงหรือซื้อม่านเสริม`,
       /ม่านบังแดด|หลังคากระจก|หลังคาร้อน|ซันรูฟ/
     );
-  } else if (/หลังคาเหล็กทึบ/.test(audit.sunroofAndShadeDetail)) {
+  } else if (/^เป็นหลังคาเหล็กทึบ/i.test(audit.sunroofAndShadeDetail.trim())) {
     addCon(
       `ไม่มีหลังคากระจก Panoramic หรือซันรูฟ ทำให้บรรยากาศห้องโดยสารโปร่งน้อยกว่ารุ่นคู่แข่งที่มีหลังคากระจก`,
       /ซันรูฟ|หลังคากระจก|หลังคาทึบ/
@@ -1425,14 +1435,14 @@ function buildTenProsAndTenCons(
   }
 
   // 4. Door Handle / Tailgate / Glovebox Quirk
-  if (/ไม่มีเก๊ะ/.test(audit.gloveboxDetail) || /กดสั่งเปิดผ่านหน้าจอ/.test(audit.gloveboxDetail)) {
+  if (/ไม่มีเก๊ะ/.test(audit.gloveboxDetail) || /กด(?:ปุ่ม|สั่ง)?เปิด(?:เก๊ะ)?(?:ผ่าน|ใน)(?:หน้า)?จอ/.test(audit.gloveboxDetail)) {
     addCon(
       `เก๊ะเก็บของฝั่งคนนั่งหน้า: ${audit.gloveboxDetail} ไม่สะดวกเท่ามือเปิดกลไกปกติเวลาหยิบเอกสารด่วน`,
       /เก๊ะ|Glovebox/i
     );
   } else if (/กางออกด้วยมอเตอร์ไฟฟ้า|กดด้านป้าน|ปุ่มกดไฟฟ้า/.test(audit.doorHandleAndEntryDetail)) {
     addCon(
-      `มือจับประตูสไตล์รถไฟฟ้า (${audit.doorHandleAndEntryDetail.split('/')[0].trim()}) คนที่ไม่คุ้นเคยหรือผู้สูงอายุอาจเปิดยากในครั้งแรก`,
+      `มือจับประตูสไตล์รถไฟฟ้า (${cleanFirstClause(audit.doorHandleAndEntryDetail)}) คนที่ไม่คุ้นเคยหรือผู้สูงอายุอาจเปิดยากในครั้งแรก`,
       /มือจับประตู|ประตูไฟฟ้า|เปิดประตู/
     );
   } else {
@@ -1467,11 +1477,16 @@ function buildTenProsAndTenCons(
     /หน้าจอ|หน่วง|Lag|ซอฟต์แวร์|แอป|ปุ่มกด|สั่งผ่านจอ/i
   );
 
-  // 8. Suspension Quirk
-  addCon(
-    `บุคลิกช่วงล่างบนถนนไทย: ${audit.suspensionAndRideQuirks}`,
-    /ช่วงล่าง|คานบิด|ตึงตัง|ย้วย|ดีดเด้ง|กระด้าง/
-  );
+  // 8. Suspension Quirk (only add if it genuinely flags a ride caveat, not pure praise)
+  const suspNegativeText = audit.suspensionAndRideQuirks
+    .replace(/(?:ไม่|ลดอาการ)\s*(?:ดีดดิ้น|ดีด|เด้ง|ย้วย|ตึงตัง|โคลง|โยน|กระด้าง|สะเทือน)/g, '')
+    .replace(/(?:นุ่มนวล|ดี|สบาย|ซับแรง[^/]*?)กว่าคานบิด/g, '');
+  if (/คานบิด|Torsion Beam|ตึงตัง|ย้วย|ดีด|เด้ง|กระด้าง|โคลง|สะเทือน|โยน|ติดแข็ง|ไม่นุ่ม/i.test(suspNegativeText)) {
+    addCon(
+      `บุคลิกช่วงล่างบนถนนไทย: ${audit.suspensionAndRideQuirks}`,
+      /ช่วงล่าง|คานบิด|ตึงตัง|ย้วย|ดีดเด้ง|กระด้าง/
+    );
+  }
 
   // 9. Charging / Highway Range Drop
   if (meta.maxDcKw === 0) {

@@ -156,9 +156,9 @@ export const ALL_EV_DATA: EVModel[] = [
     images: {
       front: "https://www.byd.com.et/media/tlfp0aqf/20230314%E6%B5%B7%E9%B8%A5%E5%9F%BA%E7%A1%80%E5%9B%BE5621a002%E4%BA%A4%E7%A8%BF.jpg?width=1600&height=600&v=1db810e5d0cb240",
       rear: "https://www.byd.com.et/media/kjpmddkt/20230314%E6%B5%B7%E9%B8%A5%E5%9F%BA%E7%A1%80%E5%9B%BE5698%E4%BA%A4%E7%A8%BF-%E6%8B%B7%E8%B4%9D.jpg?width=1600&height=600&v=1db810e5d0cb240",
-      dashboard: "http://28718604.s21i.faiusr.com/2/ABUIABACGAAgupLVpwYoltTzYTDMCDjdBQ.jpg",
-      rearSeats: "http://28718604.s21i.faiusr.com/2/ABUIABACGAAgupLVpwYoiMPS4wYwzAg43QU.jpg",
-      trunkOpen: "http://28718604.s21i.faiusr.com/2/ABUIABACGAAgupLVpwYo8veu2AcwzAg43QU.jpg"
+      dashboard: "https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_003.jpg",
+      rearSeats: "https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_004.jpg",
+      trunkOpen: "https://autolifethailand.tv/wp-content/uploads/2026/03/BYD_ATTO_1_TH_2026_066.jpg"
     }
   },
   {
@@ -407,8 +407,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานระยอง)",
     tier: "Tier 1 (มีโรงงานในไทย ศูนย์ครอบคลุมหัวเมืองใหญ่)",
     trims: [
-      { name: "UT 420 Standard", listPrice: 519900, promoPrice: 469900, note: "โปร Motor Expo 469,900–489,900 บ. / แบต 50.27 kWh / มอเตอร์ 136 hp / เบาะปรับมือ / ไม่มีฝาท้ายไฟฟ้า" },
-      { name: "UT 500 Premium", listPrice: 649900, promoPrice: 599900, note: "โปร ~599,900–619,900 บ. / แบต 60 kWh / มอเตอร์แรงขึ้น 204 hp / เบาะไฟฟ้า+เป่าลม / หลังคากระจก+ม่านไฟฟ้า / ฝาท้ายไฟฟ้า" }
+      { name: "UT 420 Standard", listPrice: 519900, promoPrice: 469900, note: "โปร Motor Expo 469,900–489,900 บ. / แบต 50.27 kWh / 136 hp / DC 70 kW / หลังคาทึบ / เบาะปรับมือ / ไม่มีฝาท้ายไฟฟ้า" },
+      { name: "UT 500 Premium", listPrice: 649900, promoPrice: 599900, note: "โปร ~599,900–619,900 บ. / แบต 60.0 kWh / 204 hp / DC 80 kW / เบาะไฟฟ้า+เป่าลม / หลังคากระจก+ม่านไฟฟ้า / ฝาท้ายไฟฟ้า" }
     ],
     dimensions: {
       w_l_h: "1,850 x 4,270 x 1,575 มม. (ตัวถังกว้างมากเท่า C-SUV)",
@@ -428,11 +428,11 @@ export const ALL_EV_DATA: EVModel[] = [
       accelTopSpeed: "0–100 กม./ชม. ใน 11.9 วิ (Std) / 7.3 วิ (Prem) | Top Speed 145 / 160 กม./ชม.",
       battery: "50.27 / 60.0 kWh (GAC Magazine Battery 2.0 LFP ทนไฟสูง)",
       realRange: "วิ่งจริง ~330–350 กม. (Std) / ~390–420 กม. (Prem)",
-      charging: "DC สูงสุด 70 / 80 kW (30–80% ใน 24 นาที) / AC 7 kW / รองรับ V2L 3.3 kW"
+      charging: "DC สูงสุด 70 kW (Std) / 80 kW (Prem ชาร์จ 30–80% ใน 24 นาที) / AC 7 kW / รองรับ V2L 3.3 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 14.6 นิ้ว + เรือนไมล์ 8.8 นิ้ว / รองรับ Apple CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะรุ่น Premium) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (Std) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะรุ่น Premium) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / รุ่น Premium ได้เบาะคู่หน้าไฟฟ้า + เบาะเป่าลม (Ventilated Seats)",
       chargingPorts: "แท่นชาร์จไร้สาย 50W (เฉพาะ Premium) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
       cameraAndApp: "กล้อง 360° (เฉพาะ Premium, ไม่มีถอยจอดอัตโนมัติ) / สั่งเปิดแอร์-ล็อกรถผ่าน AION App"
@@ -466,9 +466,9 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย / นำเข้า (ทำตลาดโดย MG ประเทศไทย)",
     tier: "Tier 1 (ศูนย์ MG ทั่วประเทศ อะไหล่หาง่าย)",
     trims: [
-      { name: "MG URBAN STANDARD", listPrice: 579900, promoPrice: 499900, note: "ลด 80,000 บ. / ไม่แถม Home Charger / เบาะปรับมือ / ไม่มีซันรูฟ" },
-      { name: "MG URBAN MAX", listPrice: 649900, promoPrice: 599900, note: "ลด 50,000 บ. / แถมฟรี Home Charger พร้อมติดตั้ง / แบตใหญ่ 53.9 kWh / กล้อง 360°" },
-      { name: "MG URBAN ULTRA", listPrice: 749900, promoPrice: 709900, note: "ลด 40,000 บ. / แถมฟรี Home Charger / ได้เบาะเป่าลมคู่หน้า + หลังคากระจก + ฝาท้ายไฟฟ้า" }
+      { name: "MG URBAN STANDARD", listPrice: 579900, promoPrice: 499900, note: "ลด 80,000 บ. / ไม่แถม Home Charger / แบต 42.8 kWh 150 แรงม้า DC 82 kW / เบาะปรับมือ / หลังคาทึบ" },
+      { name: "MG URBAN MAX", listPrice: 649900, promoPrice: 599900, note: "ลด 50,000 บ. / แถมฟรี Home Charger พร้อมติดตั้ง / แบตใหญ่ 53.9 kWh 160 แรงม้า DC 88 kW / กล้อง 360°" },
+      { name: "MG URBAN ULTRA", listPrice: 749900, promoPrice: 709900, note: "ลด 40,000 บ. / แถมฟรี Home Charger / แบต 53.9 kWh 160 แรงม้า DC 88 kW / เบาะเป่าลมคู่หน้า + หลังคากระจก Panoramic ม่านบังแดดไฟฟ้า + ฝาท้ายไฟฟ้า" }
     ],
     dimensions: {
       w_l_h: "1,842 x 4,395 x 1,549 มม.",
@@ -484,15 +484,15 @@ export const ALL_EV_DATA: EVModel[] = [
     },
     powerAndBattery: {
       drivetrain: "ขับเคลื่อนล้อหน้า (FWD) / ช่วงล่างหลังคานบิด / ดิสก์เบรก 4 ล้อ",
-      powerTorque: "150–160 แรงม้า / แรงบิด 250 Nm",
+      powerTorque: "150 แรงม้า / 250 Nm (Std) | 160 แรงม้า / 250 Nm (Max / Ultra)",
       accelTopSpeed: "0–100 กม./ชม. ใน 8.4 วิ / ความเร็วสูงสุด 160 กม./ชม.",
-      battery: "42.8 / 53.9 kWh (CATL LFP)",
+      battery: "42.8 kWh (Std) / 53.9 kWh (Max & Ultra — CATL LFP)",
       realRange: "วิ่งจริง ~320 กม. (Std) / ~390–410 กม. (Max/Ultra)",
-      charging: "DC สูงสุด 82–88 kW (10–80% ใน 28–30 นาที) / AC 7 kW / รองรับ V2L 2.2 kW"
+      charging: "DC สูงสุด 82 kW (Std) | 88 kW (Max/Ultra 10–80% ใน 28–30 นาที) / AC 6.6 kW / รองรับ V2L 2.2 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 15.6 นิ้ว (ชิป Snapdragon 8155 ลื่นมาก) + เรือนไมล์ดิจิทัล / Wireless CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (รุ่น Ultra) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ (Max/Ultra)",
+      roofAndMirrors: "รุ่น Standard & Max หลังคาทึบ / เฉพาะรุ่น Ultra ได้หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า / กระจกมองข้างพับไฟฟ้า (Max/Ultra)",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / รุ่น Ultra ได้เบาะคู่หน้าไฟฟ้า + เบาะเป่าลมคู่หน้า",
       chargingPorts: "แท่นชาร์จไร้สาย (Max/Ultra) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
       cameraAndApp: "กล้อง 360° (Max/Ultra, ไม่มีถอยจอดอัตโนมัติ) / สั่งงานผ่านแอป MG i-SMART"
@@ -526,8 +526,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานระยอง)",
     tier: "Tier 1 (ศูนย์เยอะสุด อะไหล่กลไกหาง่ายสุดในไทย)",
     trims: [
-      { name: "Dolphin Standard Range", listPrice: 509900, promoPrice: 459900, note: "โปร Motor Expo 459,900 บ. / แบต 50.25 kWh / มอเตอร์ 95 hp / ช่วงล่างหลังคานบิด / ไม่มีเบาะเป่าลม" },
-      { name: "Dolphin Extended Range", listPrice: 599900, promoPrice: 549900, note: "โปร ~549,900 บ. / แบต 60.48 kWh / มอเตอร์แรง 204 hp / ช่วงล่างหลัง Multi-link / เบาะเป่าลม+ซันรูฟ" }
+      { name: "Dolphin Standard Range", listPrice: 509900, promoPrice: 459900, note: "โปร Motor Expo 459,900 บ. / แบต 50.25 kWh / 95 hp / DC 60 kW / ช่วงล่างหลังคานบิด / หลังคาทึบ / ไม่มีเบาะเป่าลม" },
+      { name: "Dolphin Extended Range", listPrice: 599900, promoPrice: 549900, note: "โปร ~549,900 บ. / แบต 60.48 kWh / 204 hp / DC 80 kW / ช่วงล่างหลัง Multi-link / เบาะเป่าลม+หลังคากระจก+ม่านไฟฟ้า" }
     ],
     dimensions: {
       w_l_h: "1,770 x 4,150 x 1,570 มม. (ตัวถังไม่กว้างมาก มุดซอยง่าย)",
@@ -547,11 +547,11 @@ export const ALL_EV_DATA: EVModel[] = [
       accelTopSpeed: "0–100 กม./ชม. ใน 12.3 วิ (Std) / 7.0 วิ (Extended) | Top Speed 150 / 160 กม./ชม.",
       battery: "50.25 / 60.48 kWh (BYD Blade Battery LFP)",
       realRange: "วิ่งจริง ~320–340 กม. (Std) / ~370–400 กม. (Extended)",
-      charging: "DC สูงสุด 60 / 80 kW (30–80% ราว 29 นาที) / AC 7 kW / รองรับ V2L 2.2–3.3 kW"
+      charging: "DC สูงสุด 60 kW (Std) / 80 kW (Extended ชาร์จ 30–80% ราว 29 นาที) / AC 7 kW / รองรับ V2L 2.2–3.3 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 12.8 นิ้ว หมุนได้ + เรือนไมล์ 5 นิ้ว / รองรับ Apple CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะ Extended) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (Std) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะ Extended) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง (Extended) / เบาะคู่หน้าไฟฟ้า + เบาะเป่าลมคู่หน้า (เฉพาะ Extended)",
       chargingPorts: "แท่นชาร์จไร้สาย 15W (Extended) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
       cameraAndApp: "กล้อง 360° (Extended, ไม่มีถอยจอดอัตโนมัติ) / สั่งเปิดแอร์-ล็อกรถผ่าน BYD App + NFC Card"
@@ -586,8 +586,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานชลบุรี)",
     tier: "Tier 1 (ศูนย์ MG ทั่วไทย + รับประกันแบต/มอเตอร์ตลอดอายุการใช้งาน)",
     trims: [
-      { name: "MG4 D Standard (MY26)", listPrice: 669900, promoPrice: 599900, note: "โปร 599,900 บ. / แถมฟรี Home Charger พร้อมติดตั้ง / แบต 50 kWh LFP / 170 hp" },
-      { name: "MG4 X Long Range (MY26)", listPrice: 749900, promoPrice: 669900, note: "โปร 669,900 บ. / ไม่แถม Home Charger / อัปเกรดมอเตอร์ใหม่แรง 245 hp / แบต 62.2 kWh LFP / เบาะเป่าลม / ชาร์จไร้สาย" }
+      { name: "MG4 D Standard (MY26)", listPrice: 669900, promoPrice: 579900, note: "โปร Motor Expo 579,900 บ. / แถมฟรี Home Charger พร้อมติดตั้ง / แบต 50 kWh LFP / 170 hp / 250 Nm / DC 120 kW" },
+      { name: "MG4 X Long Range (MY26)", listPrice: 749900, promoPrice: 669900, note: "โปร 669,900 บ. / ไม่แถม Home Charger / อัปเกรดมอเตอร์ใหม่ 245 hp / 350 Nm / แบต 62.2 kWh LFP / DC 140 kW / เบาะเป่าลม / ชาร์จไร้สาย" }
     ],
     dimensions: {
       w_l_h: "1,836 x 4,287 x 1,516 มม. (ทรงเตี้ยสปอร์ต จุดศูนย์ถ่วงต่ำ)",
@@ -597,7 +597,7 @@ export const ALL_EV_DATA: EVModel[] = [
       seating: "5 ที่นั่ง (ทรงสปอร์ต เบาะหน้าโอบกระชับ)"
     },
     rearAndCargo: {
-      rearSeats: "พับพนักพิงหลังแยก 60:40 / สอดเท้าใต้เบาะหน้าได้ / มีช่องแอร์หลัง + ช่อง USB หลัง (เพิ่มให้ในรุ่น MY26) / ไม่มีที่วางแขนกลางหลัง",
+      rearSeats: "พับพนักพิงหลังแยก 60:40 / สอดเท้าใต้เบาะหน้าได้ / มีช่องแอร์หลัง + ที่วางแขนกลางหลัง + ช่อง USB หลัง (เพิ่มให้ครบในรุ่น MY26 CKD)",
       trunkCapacity: "363 ลิตร / พับเบาะได้ 1,177 ลิตร",
       tailgateAndHood: "ฝาท้ายเปิดมือ / ฝากระโปรงหน้าไม้ค้ำ / ไม่มี Frunk"
     },
@@ -607,10 +607,10 @@ export const ALL_EV_DATA: EVModel[] = [
       accelTopSpeed: "0–100 กม./ชม. ใน 7.5 วิ (D) / ~6.5 วิ (X) | Top Speed 160–173 กม./ชม.",
       battery: "50 / 62.2 kWh (เปลี่ยนเป็น CATL LFP ทั้ง 2 รุ่นย่อยใน MY26)",
       realRange: "วิ่งจริง ~340–360 กม. (D) / ~410–430 กม. (X Long Range)",
-      charging: "DC สูงสุด 120 / 140 kW (30–80% ~26 นาที) / AC 7–11 kW / รองรับ V2L 2.2 kW"
+      charging: "DC สูงสุด 120 kW (D Standard) / 140 kW (X Long Range ชาร์จ 30–80% ~26 นาที) / AC 6.6 kW (1 เฟส) / รองรับ V2L 2.2 kW"
     },
     cabinAndTech: {
-      screens: "จอกลางใหม่ 12.3 นิ้ว + เรือนไมล์ 10.25 นิ้ว (แก้ปัญหาจอช้าของโฉมเก่าแล้ว) / Wireless CarPlay & Android Auto",
+      screens: "จอกลางใหม่ 12.8 นิ้ว HD + เรือนไมล์ 10.25 นิ้ว (แก้ปัญหาจอช้าของโฉมเก่าแล้ว) / Wireless CarPlay & Android Auto",
       roofAndMirrors: "หลังคาทึบ (ไม่ร้อนหัวเวลาจอดกลางแดด) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ (รุ่น X)",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / รุ่น X ได้เบาะคู่หน้าไฟฟ้า + เบาะเป่าลมคู่หน้า (Ventilated Seats)",
       chargingPorts: "แท่นชาร์จไร้สาย 15W (รุ่น X) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
@@ -764,8 +764,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานระยอง)",
     tier: "Tier 1 (มีโรงงานในไทย ใช้ศูนย์ร่วมกับ Deepal)",
     trims: [
-      { name: "NEVO Q05 Pro", listPrice: 599900, promoPrice: 589900, note: "แบต CATL 51.9 kWh / ชาร์จ DC 162 kW / จอ 14.6 นิ้ว / ไม่มีเบาะเป่าลมและฝาท้ายไฟฟ้า" },
-      { name: "NEVO Q05 Ultra", listPrice: 659900, promoPrice: 649900, note: "เพิ่มเบาะเป่าลมคู่หน้า + Easy Entry + ฝาท้ายไฟฟ้า + ชาร์จไร้สาย 50W + V2L 3.3 kW" }
+      { name: "NEVO Q05 Max", listPrice: 629900, promoPrice: 589900, note: "แคมเปญ 589,900–599,900 บ. / แบต CATL 51.9 kWh / 163 hp / DC 162 kW / จอ 14.6 นิ้ว / หลังคาทึบ / ไม่มีเบาะเป่าลมและฝาท้ายไฟฟ้า" },
+      { name: "NEVO Q05 Ultra", listPrice: 709900, promoPrice: 649900, note: "แคมเปญ 649,900–679,900 บ. / แบต CATL 51.9 kWh / DC 162 kW / หลังคากระจก+ม่านไฟฟ้า / เบาะเป่าลมคู่หน้า + Easy Entry + ฝาท้ายไฟฟ้า + ชาร์จไร้สาย 50W" }
     ],
     dimensions: {
       w_l_h: "1,855 x 4,435 x 1,600 มม.",
@@ -789,7 +789,7 @@ export const ALL_EV_DATA: EVModel[] = [
     },
     cabinAndTech: {
       screens: "จอกลาง 14.6 นิ้ว + เรือนไมล์ดิจิทัล / Wireless Apple CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (Max) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะรุ่น Ultra) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / รุ่น Ultra ได้เบาะคู่หน้าไฟฟ้า + เบาะเป่าลมคู่หน้า + ระบบเลื่อนเบาะอัตโนมัติขณะขึ้น-ลง (Easy Entry)",
       chargingPorts: "แท่นชาร์จไร้สาย 50W (Ultra) + USB-A 2 + USB-C 1 + ช่อง 12V",
       cameraAndApp: "กล้อง 360° + กล้องบันทึกภาพหน้าจากโรงงาน (Built-in DVR) / สั่งเปิดแอร์-ล็อกรถผ่าน Changan App"
@@ -823,8 +823,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย / นำเข้า (ทำตลาดโดย Rever Automotive)",
     tier: "Tier 1 (ศูนย์ BYD ครอบคลุมทั่วประเทศ)",
     trims: [
-      { name: "ATTO 2 Dynamic", listPrice: 629900, promoPrice: 629900, note: "จอกลาง 10.1 นิ้ว / กล้องหลัง / ไม่มีหลังคากระจกและชาร์จไร้สาย" },
-      { name: "ATTO 2 Premium", listPrice: 659900, promoPrice: 659900, note: "เพิ่มส่วนต่าง 30,000 บ. ได้จอ 12.8 นิ้ว + กล้อง 360° + หลังคากระจก + เบาะไฟฟ้า + ชาร์จไร้สาย" }
+      { name: "ATTO 2 Dynamic", listPrice: 629900, promoPrice: 569900, note: "โปร ~569,900–599,900 บ. / แบต 51.13 kWh / DC 82 kW / จอ 10.1 นิ้ว / กล้องหลัง / หลังคาทึบ / ไม่มีชาร์จไร้สาย" },
+      { name: "ATTO 2 Premium", listPrice: 659900, promoPrice: 629900, note: "แบต 51.13 kWh / DC 82 kW / จอ 12.8 นิ้ว + กล้อง 360° + หลังคากระจก+ม่านไฟฟ้า + เบาะไฟฟ้า + ชาร์จไร้สาย" }
     ],
     dimensions: {
       w_l_h: "1,830 x 4,310 x 1,675 มม. (ตัวถังไม่กว้างเทอะทะ ขับในเมืองง่าย)",
@@ -848,7 +848,7 @@ export const ALL_EV_DATA: EVModel[] = [
     },
     cabinAndTech: {
       screens: "จอกลาง 12.8 นิ้ว หมุนได้ (Premium) + เรือนไมล์ 8.8 นิ้ว / Wireless CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะ Premium) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (Dynamic) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะ Premium) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / เบาะคู่หน้าปรับไฟฟ้า (Premium) / ไม่มีเบาะเป่าลม",
       chargingPorts: "แท่นชาร์จไร้สาย 15W (Premium) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
       cameraAndApp: "กล้อง 360° (Premium, ไม่มีถอยจอดอัตโนมัติ) / BYD Digital Key + NFC Card + สั่งเปิดแอร์ผ่าน BYD App"
@@ -1231,9 +1231,9 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานชลบุรี)",
     tier: "Tier 1 (ศูนย์ MG ทั่วประเทศ + รับประกันแบต/มอเตอร์ตลอดอายุการใช้งาน)",
     trims: [
-      { name: "MG S5 D+ (Standard)", listPrice: 749900, promoPrice: 619900, note: "โปร Motor Expo 619,900 บ. / แบต 50 kWh LFP / 170 hp / ขับหลัง RWD + ช่วงล่าง 5-Link" },
-      { name: "MG S5 X+ (Long Range)", listPrice: 829900, promoPrice: 699900, note: "โปร 699,900 บ. / จอใหญ่ 15.6 นิ้ว / หลังคากระจก+ม่านไฟฟ้า / ฝาท้ายไฟฟ้า" },
-      { name: "MG S5 V+ (Performance Long Range)", listPrice: 949900, promoPrice: 849900, note: "โปร 849,900 บ. / มอเตอร์แรง 245 hp (0–100 ใน 6.1 วิ) / แบต 62.2–64 kWh / ชาร์จ DC 150 kW / เบาะเป่าลม" }
+      { name: "MG S5 D+ (Standard)", listPrice: 749900, promoPrice: 619900, note: "โปร Motor Expo 619,900 บ. / แบต 50 kWh LFP / 170 hp / 250 Nm / 0–100 ใน 8.0 วิ / DC 88 kW / ขับหลัง RWD + 5-Link" },
+      { name: "MG S5 X+ (Standard Long-Equip)", listPrice: 829900, promoPrice: 699900, note: "โปร 699,900 บ. / แบต 50 kWh LFP / 170 hp / 250 Nm / 0–100 ใน 8.0 วิ / DC 88 kW / จอ 15.6 นิ้ว / หลังคากระจก+ม่านไฟฟ้า / ฝาท้ายไฟฟ้า" },
+      { name: "MG S5 V+ (Long Range Performance)", listPrice: 949900, promoPrice: 849900, note: "โปร 849,900 บ. / แบต 64 kWh (NMC/62.2 kWh LFP) / 245 hp / 350 Nm / 0–100 ใน 6.1 วิ / DC 140–150 kW / เบาะเป่าลมคู่หน้า" }
     ],
     dimensions: {
       w_l_h: "1,849 x 4,476 x 1,621 มม.",
@@ -1251,13 +1251,13 @@ export const ALL_EV_DATA: EVModel[] = [
       drivetrain: "ขับเคลื่อนล้อหลัง (RWD) / ช่วงล่างหลังอิสระ 5-Link (ยกชุดจาก MG4) / ดิสก์เบรก 4 ล้อ",
       powerTorque: "170 แรงม้า / 250 Nm (D+/X+) | 245 แรงม้า / 350 Nm (V+)",
       accelTopSpeed: "0–100 กม./ชม. ใน 8.0 วิ (D+/X+) / 6.1 วิ (V+) | Top Speed 170–190 กม./ชม.",
-      battery: "50 kWh (LFP ใน D+) / 62.2–64 kWh (NMC/LFP ใน X+/V+ เช็กสเปคส่งมอบ)",
-      realRange: "วิ่งจริง ~330–350 กม. (D+) / ~400–430 กม. (X+/V+)",
-      charging: "DC สูงสุด 88 kW (D+) / 140–150 kW (X+/V+ ชาร์จ 10–80% ใน 26 นาที) / AC 7–11 kW / V2L 2.2 kW"
+      battery: "50 kWh (LFP ใน D+/X+) / 62.2–64 kWh (ใน V+)",
+      realRange: "วิ่งจริง ~330–350 กม. (D+/X+) / ~400–430 กม. (V+)",
+      charging: "DC สูงสุด 88 kW (D+/X+) / 140–150 kW (V+ ชาร์จ 10–80% ใน 26 นาที) / AC 11 kW (3 เฟส) / V2L สูงสุด 6 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 12.8 นิ้ว (D+) / 15.6 นิ้ว (X+/V+) + เรือนไมล์ 10.25 นิ้ว / Wireless CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (X+/V+) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (D+) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (X+/V+) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / รุ่น V+ ได้เบาะคู่หน้าไฟฟ้า + เบาะเป่าลมคู่หน้า",
       chargingPorts: "แท่นชาร์จไร้สาย (X+/V+) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
       cameraAndApp: "กล้อง 360° 3D (X+/V+, ไม่มีถอยจอดอัตโนมัติ) / สั่งเปิดแอร์-เช็กสถานะผ่าน MG i-SMART"
@@ -1293,9 +1293,9 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานระยอง)",
     tier: "Tier 1 (ศูนย์บริการและอู่นอกซ่อมเป็นเยอะที่สุดในไทย)",
     trims: [
-      { name: "ATTO 3 Dynamic (50.25 kWh)", listPrice: 799900, promoPrice: 669900, note: "โปร Motor Expo 669,900 บ. / วิ่ง NEDC 410 กม. / จอกลาง 12.8 นิ้ว" },
-      { name: "ATTO 3 Premium (50.25 kWh)", listPrice: 859900, promoPrice: 729900, note: "โปร 729,900 บ. / เพิ่มฝาท้ายไฟฟ้า + หลังคากระจก Panoramic + กล้อง 360°" },
-      { name: "ATTO 3 Extended (60.48 kWh)", listPrice: 899900, promoPrice: 769900, note: "โปร 769,900 บ. / แบตใหญ่ 60.48 kWh วิ่ง NEDC 480 กม. / จอกลาง 15.6 นิ้ว" }
+      { name: "ATTO 3 Dynamic (50.25 kWh)", listPrice: 799900, promoPrice: 669900, note: "โปร Motor Expo 669,900 บ. / DC 70 kW / วิ่ง NEDC 410 กม. / จอกลาง 12.8 นิ้ว" },
+      { name: "ATTO 3 Premium (50.25 kWh)", listPrice: 859900, promoPrice: 729900, note: "โปร 729,900 บ. / DC 70 kW / เพิ่มฝาท้ายไฟฟ้า + หลังคากระจก Panoramic+ม่านไฟฟ้า + กล้อง 360°" },
+      { name: "ATTO 3 Extended (60.48 kWh)", listPrice: 899900, promoPrice: 769900, note: "โปร 769,900 บ. / แบตใหญ่ 60.48 kWh / DC 88 kW / วิ่ง NEDC 480 กม. / จอกลาง 15.6 นิ้ว" }
     ],
     dimensions: {
       w_l_h: "1,875 x 4,455 x 1,615 มม.",
@@ -1315,7 +1315,7 @@ export const ALL_EV_DATA: EVModel[] = [
       accelTopSpeed: "0–100 กม./ชม. ใน 7.3 วิ / ความเร็วสูงสุด 160 กม./ชม.",
       battery: "50.25 / 60.48 kWh (BYD Blade Battery LFP)",
       realRange: "วิ่งจริง ~320–340 กม. (50.25 kWh) / ~360–390 กม. (60.48 kWh)",
-      charging: "DC สูงสุด 70 / 88 kW (30–80% ใน 29–35 นาที) / AC 7 kW / รองรับ V2L 2.2 kW"
+      charging: "DC สูงสุด 70 kW (Dynamic/Premium) / 88 kW (Extended ชาร์จ 30–80% ใน 29–35 นาที) / AC 7 kW / รองรับ V2L 2.2 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 12.8 นิ้ว (Dyn/Prem) หรือ 15.6 นิ้ว (Ext) หมุนได้ + เรือนไมล์ 5 นิ้ว / Apple CarPlay & Android Auto",
@@ -1473,8 +1473,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย CKD (โรงงานระยอง)",
     tier: "Tier 1 (มีโรงงานประกอบในไทย ศูนย์ครอบคลุมหัวเมืองใหญ่)",
     trims: [
-      { name: "AION V 500 Standard", listPrice: 839900, promoPrice: 739900, note: "ลดโปร 100,000 บ. เหลือ 739,900 บ. / แบต 64.5 kWh / ชาร์จ DC 150 kW" },
-      { name: "AION V 602 Luxury", listPrice: 899900, promoPrice: 799900, note: "ลดโปร 100,000 บ. เหลือ 799,900 บ. / แบตใหญ่ 75.3 kWh / ชาร์จ DC 180 kW / ตู้เย็นอุ่น-แช่แข็ง / เบาะนวด 8 จุด" }
+      { name: "AION V 500 Standard", listPrice: 839900, promoPrice: 739900, note: "ลดโปร 100,000 บ. เหลือ 739,900 บ. / แบต 64.5 kWh / 204 hp / ชาร์จ DC 150 kW" },
+      { name: "AION V 602 Luxury", listPrice: 899900, promoPrice: 799900, note: "ลดโปร 100,000 บ. เหลือ 799,900 บ. / แบตใหญ่ 75.3 kWh / 224 hp / ชาร์จ DC 180 kW / ตู้เย็นอุ่น-แช่แข็ง / เบาะนวด 8 จุด" }
     ],
     dimensions: {
       w_l_h: "1,854 x 4,605 x 1,660 มม.",
@@ -1490,11 +1490,11 @@ export const ALL_EV_DATA: EVModel[] = [
     },
     powerAndBattery: {
       drivetrain: "ขับเคลื่อนล้อหน้า (FWD) / ช่วงล่างหลังคานบิด (Torsion Beam) / ดิสก์เบรก 4 ล้อ",
-      powerTorque: "204–224 แรงม้า / แรงบิด 240 Nm",
+      powerTorque: "204 แรงม้า / 240 Nm (500) | 224 แรงม้า / 240 Nm (602 Luxury)",
       accelTopSpeed: "0–100 กม./ชม. ใน 7.9 วิ / ความเร็วสูงสุด 160 กม./ชม.",
       battery: "64.5 / 75.3 kWh (GAC Magazine Battery 2.0 LFP — ใหญ่ที่สุดในกลุ่ม SUV ต่ำล้าน)",
-      realRange: "วิ่งจริง ~410–440 กม. (500) / ~470–510 กม. (602 Luxury)",
-      charging: "DC สูงสุด 150 / 180 kW (30–80% ใน 16 นาที — ชาร์จไวที่สุดในกลุ่ม SUV ต่ำล้าน) / AC 6.6–11 kW / V2L 3.3 kW"
+      realRange: "วิ่งจริง ~410–440 กม. (500 Standard) / ~470–510 กม. (602 Luxury)",
+      charging: "DC สูงสุด 150 kW (500) / 180 kW (602 Luxury ชาร์จ 30–80% ใน 16 นาที) / AC 6.6 kW (1 เฟส) / V2L 3.3 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 14.6 นิ้ว + เรือนไมล์ 8.88 นิ้ว / Wireless Apple CarPlay (อัปเดตซอฟต์แวร์แล้ว)",
@@ -1706,8 +1706,9 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "ประกอบไทย / นำเข้า (ทำตลาดโดย Rever Automotive)",
     tier: "Tier 1 (ศูนย์ BYD ครอบคลุมทั่วประเทศ)",
     trims: [
-      { name: "Seal 6 Standard / Dynamic (46.08 kWh)", listPrice: 799900, promoPrice: 699900, note: "โปร Motor Expo 699,900 บ. / ขับหลัง 129 hp / แบต 46.08 kWh" },
-      { name: "Seal 6 Premium (56.64 kWh)", listPrice: 949900, promoPrice: 849900, note: "โปร 849,900 บ. / มอเตอร์แรงขึ้น 218 hp / แบต 56.64 kWh / ชาร์จ DC 100 kW" }
+      { name: "Seal 6 Standard (46.08 kWh)", listPrice: 799000, promoPrice: 699900, note: "โปร Motor Expo 699,900 บ. / ขับหลัง 129 hp / แบต 46.08 kWh / DC 80 kW / หลังคาทึบ" },
+      { name: "Seal 6 Dynamic (56.64 kWh)", listPrice: 899900, promoPrice: 799900, note: "โปร 799,900 บ. / ขับหลัง 129 hp / แบตใหญ่ 56.64 kWh / DC 100 kW / กล้อง 360°" },
+      { name: "Seal 6 Premium (56.64 kWh)", listPrice: 949900, promoPrice: 849900, note: "โปร 849,900 บ. / มอเตอร์แรง 218 hp / แบต 56.64 kWh / DC 100 kW / หลังคากระจก+ม่านไฟฟ้า / เบาะเป่าลม / ฝาท้ายไฟฟ้า" }
     ],
     dimensions: {
       w_l_h: "1,860 x 4,720 x 1,495 มม. (ซีดานตัวถังยาว 4.72 ม. ใหญ่กว่า Civic / Altis)",
@@ -1725,13 +1726,13 @@ export const ALL_EV_DATA: EVModel[] = [
       drivetrain: "ขับเคลื่อนล้อหลัง (RWD) / ช่วงล่างหลังอิสระ Multi-link / ดิสก์เบรก 4 ล้อ",
       powerTorque: "129 แรงม้า / 220 Nm (Std/Dyn) | 218 แรงม้า / 330 Nm (Premium)",
       accelTopSpeed: "0–100 กม./ชม. ใน 10.9 วิ (Std/Dyn) / 7.5 วิ (Premium) | Top Speed 160–180 กม./ชม.",
-      battery: "46.08 / 56.64 kWh (BYD Blade Battery LFP)",
-      realRange: "วิ่งจริง ~310–330 กม. (46.08 kWh) / ~370–400 กม. (56.64 kWh)",
-      charging: "DC สูงสุด 80 / 100 kW (30–80% ใน 28–30 นาที) / AC 7 kW / รองรับ V2L 3.3 kW"
+      battery: "46.08 kWh (Std) / 56.64 kWh (Dyn/Prem · BYD Blade Battery LFP)",
+      realRange: "วิ่งจริง ~310–330 กม. (Std) / ~370–400 กม. (Dyn/Prem 56.64 kWh)",
+      charging: "DC สูงสุด 80 kW (Std) / 100 kW (Dyn/Prem ชาร์จ 30–80% ใน 28–30 นาที) / AC 7 kW / รองรับ V2L 3.3 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 12.8 นิ้ว หมุนได้ + เรือนไมล์ดิจิทัล / Wireless CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (Premium) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (Std/Dyn) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะ Premium) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / เบาะคู่หน้าปรับไฟฟ้า + เบาะเป่าลมคู่หน้า (Premium)",
       chargingPorts: "แท่นชาร์จไร้สาย 15W (Premium) + USB-A / USB-C หน้า-หลัง + ช่อง 12V",
       cameraAndApp: "กล้อง 360° (Dyn/Prem, ไม่มีถอยจอดอัตโนมัติ) / BYD Digital Key + NFC Card + สั่งเปิดแอร์ผ่าน BYD App"
@@ -1824,8 +1825,8 @@ export const ALL_EV_DATA: EVModel[] = [
     origin: "นำเข้า (ทำตลาดโดย Rever Automotive)",
     tier: "Tier 1 (ศูนย์ BYD ครอบคลุมทั่วประเทศ)",
     trims: [
-      { name: "M6 Dynamic (55.4 kWh)", listPrice: 909900, promoPrice: 769900, note: "โปร Motor Expo 769,900 บ. / เลือกได้ทั้งแบบ 6 ที่นั่ง (Captain Seat) หรือ 7 ที่นั่ง" },
-      { name: "M6 Extended (71.8 kWh)", listPrice: 1009900, promoPrice: 849900, note: "โปร 849,900 บ. / แบตใหญ่ 71.8 kWh / ชาร์จ DC 115 kW / เบาะเป่าลม+หลังคากระจก+ฝาท้ายไฟฟ้า" }
+      { name: "M6 Dynamic (55.4 kWh)", listPrice: 909900, promoPrice: 769900, note: "โปร Motor Expo 769,900 บ. / DC 85 kW / เลือกได้ทั้ง 6 หรือ 7 ที่นั่ง / หลังคาทึบ" },
+      { name: "M6 Extended (71.8 kWh)", listPrice: 1009900, promoPrice: 849900, note: "โปร 849,900 บ. / แบตใหญ่ 71.8 kWh / DC 115 kW / เบาะเป่าลม+หลังคากระจก+ม่านไฟฟ้า+ฝาท้ายไฟฟ้า" }
     ],
     dimensions: {
       w_l_h: "1,810 x 4,710 x 1,690 มม. (ตัวถังไม่กว้างเทอะทะ ขับในซอยง่ายกว่า SUV ใหญ่)",
@@ -1845,11 +1846,11 @@ export const ALL_EV_DATA: EVModel[] = [
       accelTopSpeed: "0–100 กม./ชม. ใน 10.1 วิ (Dyn) / 8.6 วิ (Ext) | Top Speed 160 กม./ชม.",
       battery: "55.4 / 71.8 kWh (BYD Blade Battery LFP)",
       realRange: "วิ่งจริง ~330–360 กม. (Dynamic) / ~410–440 กม. (Extended)",
-      charging: "DC สูงสุด 85 / 115 kW (30–80% ใน 28 นาที) / AC 7 kW / รองรับ V2L 2.2 kW"
+      charging: "DC สูงสุด 85 kW (Dynamic) / 115 kW (Extended ชาร์จ 30–80% ใน 28 นาที) / AC 7 kW / รองรับ V2L 2.2 kW"
     },
     cabinAndTech: {
       screens: "จอกลาง 12.8 นิ้ว หมุนได้ + เรือนไมล์ 5 นิ้ว / Apple CarPlay & Android Auto",
-      roofAndMirrors: "หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (Extended) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
+      roofAndMirrors: "หลังคาทึบ (Dynamic) หรือ หลังคากระจก Panoramic + ม่านบังแดดไฟฟ้า (เฉพาะ Extended) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ",
       seatsAndSteering: "พวงมาลัยปรับ 4 ทิศทาง / รุ่น Extended ได้เบาะคู่หน้าไฟฟ้า + เบาะเป่าลมคู่หน้า",
       chargingPorts: "แท่นชาร์จไร้สาย 15W (Extended) + USB-A / USB-C ครบทั้ง 3 แถว + ช่อง 12V",
       cameraAndApp: "กล้อง 360° (Extended, ไม่มีถอยจอดอัตโนมัติ) / BYD Digital Key + NFC Card + สั่งเปิดแอร์ผ่าน BYD App"
@@ -1957,7 +1958,13 @@ export function getEVComputedMeta(car: EVModel): EVComputedMeta {
   }
   const maxDcKw = dcNums.length ? Math.max(...dcNums) : 0;
 
-  const rangeNums = [...car.powerAndBattery.realRange.matchAll(/(\d{3})/g)].map((m) => parseInt(m[1], 10));
+  const rangeWithoutNedc = car.powerAndBattery.realRange
+    .replace(/\*?\s*\(?\s*NEDC[^)]*\)?/gi, "")
+    .replace(/NEDC\s*~?\d+(?:\s*[–-]\s*\d+)?\s*กม\.?/gi, "");
+  const rangeMatches = [...rangeWithoutNedc.matchAll(/(\d{3})(?:\s*[–-]\s*(\d{3}))?\s*กม\.(?!\s*\/ชม)/g)];
+  const rangeNums = rangeMatches.flatMap((m) =>
+    [m[1], m[2]].filter(Boolean).map((n) => parseInt(n, 10))
+  );
   const maxRealRangeKm = rangeNums.length ? Math.max(...rangeNums) : 0;
 
   const hpNums = [...car.powerAndBattery.powerTorque.matchAll(/(\d+)\s*(?:แรงม้า|hp)/gi)].map((m) => parseInt(m[1], 10));
@@ -1985,13 +1992,21 @@ export function getEVComputedMeta(car: EVModel): EVComputedMeta {
     /เป่าลม|Ventilated/i.test(ventText) &&
     !(/ไม่มีเบาะเป่าลม/.test(ventText) && !/ได้เบาะ.*เป่าลม|เบาะเป่าลมคู่หน้า|เบาะนวด\/เป่าลม/.test(ventText));
 
-  const parkText = car.cabinAndTech.cameraAndApp + " " + car.trims.map((t) => t.note).join(" ");
+  const rawParkText = car.cabinAndTech.cameraAndApp + " " + car.trims.map((t) => t.note).join(" ");
+  const cleanParkText = rawParkText.replace(/(?:ไม่มี|ไม่ได้)[^/.·|]*?(?:ถอยจอดอัตโนมัติ|ช่วยจอด|Auto Park)/gi, "");
   const hasAutoPark =
-    /ถอยจอดอัตโนมัติ|APA|ช่วยจอดอัจฉริยะ|RSIO/.test(parkText) &&
-    !(/ไม่มีถอยจอดอัตโนมัติ/.test(parkText) && !/มีระบบถอยจอดอัตโนมัติ|APA|ช่วยจอดอัจฉริยะ|RSIO/.test(parkText));
+    /ถอยจอดอัตโนมัติ|ระบบช่วยจอดอัตโนมัติ|ช่วยจอดอัจฉริยะ|ช่วยจอด.*IIP|Park Pilot Assist|ถอยจอดด้วยรีโมท|Auto Park|RSPA|APA|RSIO|RPA/i.test(
+      cleanParkText
+    );
 
-  const hasFrunk = /มี Frunk|Frunk หน้า|ช่องเก็บของ Frunk/i.test(car.rearAndCargo.tailgateAndHood + " " + car.rearAndCargo.trunkCapacity);
-  const hasPowerTailgate = /ฝาท้ายไฟฟ้า|Power Tailgate|Power Liftback|ระบบดูดไฟฟ้า/i.test(car.rearAndCargo.tailgateAndHood);
+  const cargoText = car.rearAndCargo.tailgateAndHood + " " + car.rearAndCargo.trunkCapacity;
+  const cleanCargoForFrunk = cargoText.replace(/(?:ไม่มี|ไม่ได้มี)[^/.·|]*?(?:Frunk|ช่องเก็บของ(?:ใต้ฝากระโปรง)?หน้า)/gi, "");
+  const hasFrunk = /มี\s*Frunk|Frunk\s*(?:หน้า|\d+)|ช่องเก็บของ(?:ใต้ฝากระโปรง)?หน้า\s*\(?\s*Frunk|\+\s*Frunk/i.test(
+    cleanCargoForFrunk
+  );
+  const hasPowerTailgate = /ฝาท้ายไฟฟ้า|ฝาท้ายกระบะพับลง(?:ด้วย)?ไฟฟ้า|Power Tailgate|Power Liftback|Power Trunk|ระบบดูดไฟฟ้า/i.test(
+    car.rearAndCargo.tailgateAndHood
+  );
 
   let bodyGroup = "อื่นๆ";
   const bt = car.bodyType.toLowerCase();

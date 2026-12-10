@@ -113,21 +113,21 @@ function parseAcKw(chargingText: string, carId: string): number {
 }
 
 function getExactChargePortInfo(carId: string): { shortBadge: string; fullDetail: string } {
-  if (/mg-zs-ev|mg-es|neta-v|wuling-air|changan-lumin|volt-city|fomm-one/.test(carId)) {
+  if (/mg-zs-ev|mg-es|omoda-c5-ev|omoda-4-ev|neta-v|wuling-air|changan-lumin|chery-q/.test(carId)) {
     return {
       shortBadge: 'ด้านหน้ารถ (กระจังหน้า)',
       fullDetail:
         'ฝาชาร์จอยู่ด้านหน้ารถ (บริเวณกระจังหน้า) — แนะนำให้หันหน้ารถเข้าหาผนังโรงรถแล้วติดตู้ Wallbox ไว้ที่ผนังด้านหน้ารถ สายชาร์จจะสั้นและเสียบง่ายที่สุด (แต่ถ้าไปชาร์จปั๊มสาธารณะต้องเอาหน้ารถพุ่งเข้าซอง)',
     };
   }
-  if (/byd-dolphin|byd-atto-3|byd-atto-1|byd-m6|gac-aion-y-plus|gac-aion-es|neta-x/.test(carId)) {
+  if (/byd-dolphin|byd-atto-3|byd-atto-2|byd-atto-1|byd-m6|gac-aion-ut|gac-aion-y-plus|gac-aion-es|geely-ex5|gwm-ora-5-plus-ev|jaecoo-5-ev|neta-x/.test(carId)) {
     return {
       shortBadge: 'แก้มหน้าขวา (ฝั่งคนขับ)',
       fullDetail:
         'ฝาชาร์จอยู่บริเวณแก้มหน้าขวา (เหนือซุ้มล้อหน้าฝั่งคนขับ) — ลงจากฝั่งคนขับแล้วหยิบหัวชาร์จเสียบได้ทันที แนะนำติดตู้ Wallbox ไว้ที่เสาหรือผนังฝั่งขวาค่อนไปทางหน้ารถ',
     };
   }
-  if (/ora-good-cat|ora-07|gac-aion-v|hyptec-ht|jaecoo-6-ev/.test(carId)) {
+  if (/ora-good-cat|ora-07|gac-aion-v|hyptec-ht|jaecoo-6-ev|mg-urban|changan-nevo-q05|geely-ex2|leapmotor-b03x|vinfast-vf5|wuling-binguo/.test(carId)) {
     return {
       shortBadge: 'แก้มหน้าซ้าย (ฝั่งคนนั่ง)',
       fullDetail:
@@ -135,7 +135,7 @@ function getExactChargePortInfo(carId: string): { shortBadge: string; fullDetail
     };
   }
   if (
-    /tesla-|mg4-|mg-s5-|mg-maxus|mg-cyberster|deepal-|volvo-ex30|mini-|bmw-|hyundai-ioniq|kia-ev5|leapmotor-c10|smart-|honda-e-n1|lepas-/.test(
+    /tesla-|mg4-|mg-s5-|mg-maxus|mg-cyberster|deepal-|volvo-ex30|zeekr-x|nio-firefly|mini-|bmw-|hyundai-ioniq|kia-ev5|leapmotor-c10|smart-|honda-e-n1/.test(
       carId
     )
   ) {
@@ -527,13 +527,17 @@ export function getEV30PointDeepAudit(
       category: 'สรีรศาสตร์และจุดจุกจิกตอนขับขี่ทุกวัน',
       title: 'ใบปัดน้ำฝนกระจกหลัง & ระบบไล่ฝ้ากระจกมองข้าง',
       shortLabel:
-        /Sedan|Fastback|Coupe/i.test(car.bodyType) || /gac-aion-y-plus/.test(car.id)
-          ? 'ไม่มีใบปัดน้ำฝนหลัง (มีไล่ฝ้า)'
-          : 'มีใบปัดน้ำฝนหลัง + ไล่ฝ้า',
+        /hyundai-ioniq-5/.test(car.id)
+          ? 'มีใบปัดน้ำฝนหลัง (เฉพาะ N Line 2026)'
+          : /Sedan|Fastback|Coupe|Pickup|Multitruck/i.test(car.bodyType) || /gac-aion-y-plus|deepal-e07|geely-riddara-rd6/.test(car.id)
+            ? 'ไม่มีใบปัดน้ำฝนหลัง (มีไล่ฝ้า)'
+            : 'มีใบปัดน้ำฝนหลัง + ไล่ฝ้า',
       detail:
-        /Sedan|Fastback|Coupe/i.test(car.bodyType) || /gac-aion-y-plus/.test(car.id)
-          ? 'ไม่มีใบปัดน้ำฝนที่กระจกบานหลังตามรูปทรงตัวถังลาดลู่ลม (อาศัยเส้นลวดไล่ฝ้ากระจกหลังและการเคลือบน้ำยากันน้ำเกาะกระจกช่วยเวลาฝนตกหนัก)'
-          : 'มีชุดใบปัดน้ำฝนกระจกหลังพร้อมหัวฉีดน้ำล้างและระบบไล่ฝ้ากระจกหลัง/กระจกมองข้างครบ ช่วยให้มองกระจกมองหลังชัดเจนแม้ขับลุยฝนตกหนักหรือถนนฝุ่นโคลนในไทย',
+        /hyundai-ioniq-5/.test(car.id)
+          ? 'โฉมก่อนไมเนอร์เชนจ์ (Premium / Exclusive) ไม่มีใบปัดน้ำฝนกระจกหลัง อาศัยไล่ฝ้าและลมรีดน้ำบนสปอยเลอร์ ส่วนโฉมปรับใหม่ N Line MY2025–2026 เพิ่มใบปัดน้ำฝนกระจกหลังมาให้ครบแล้ว'
+          : /Sedan|Fastback|Coupe|Pickup|Multitruck/i.test(car.bodyType) || /gac-aion-y-plus|deepal-e07|geely-riddara-rd6/.test(car.id)
+            ? 'ไม่มีใบปัดน้ำฝนที่กระจกบานหลังตามรูปทรงตัวถัง (อาศัยเส้นลวดไล่ฝ้ากระจกหลังและการเคลือบน้ำยากันน้ำเกาะกระจกช่วยเวลาฝนตกหนัก)'
+            : 'มีชุดใบปัดน้ำฝนกระจกหลังพร้อมหัวฉีดน้ำล้างและระบบไล่ฝ้ากระจกหลัง/กระจกมองข้างครบ ช่วยให้มองกระจกมองหลังชัดเจนแม้ขับลุยฝนตกหนักหรือถนนฝุ่นโคลนในไทย',
     },
     {
       number: 16,

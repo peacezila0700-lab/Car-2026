@@ -153,9 +153,12 @@ export function getConciseEVSummary(car: EnrichedEVModel): ConciseEVSummary {
       : 'มีช่องแอร์หลัง'
     : 'ไม่มีแอร์หลัง';
 
-  const hasNoShade = /ไม่มีม่านบังแดดไฟฟ้ามาให้จากโรงงาน|ไม่มีม่าน/.test(pa.sunroofAndShadeDetail);
-  const hasOpenSunroof = /เปิดแง้ม\/เลื่อนเปิดกระจก|เปิดได้/.test(pa.sunroofAndShadeDetail);
-  const hasGlassWithShade = /มีม่านบังแดดไฟฟ้า/.test(pa.sunroofAndShadeDetail);
+  const shadePositive = pa.sunroofAndShadeDetail.replace(/(?:ไม่มี|ไม่ได้มี)ม่าน[^/.·)\n]*/gi, '');
+  const hasGlassWithShade = /มีม่านบังแดดไฟฟ้า|ม่านบังแดดไฟฟ้า|ม่านหลังคาไฟฟ้า|Electric Sunshade|Electric Rollblind/i.test(shadePositive);
+  const hasNoShade =
+    /ไม่มีม่านบังแดดไฟฟ้ามาให้จากโรงงาน|ไม่มีม่านบังแดด(?:หลังคา)?ไฟฟ้า|ไม่มีม่าน/i.test(pa.sunroofAndShadeDetail) &&
+    !hasGlassWithShade;
+  const hasOpenSunroof = /เปิดแง้ม\/เลื่อนเปิดกระจก|เปิดกระจกรับลมได้|ซันรูฟเปิดได้/.test(pa.sunroofAndShadeDetail);
   const roof = hasNoShade
     ? 'กระจก ไม่มีม่าน (ร้อน)'
     : hasOpenSunroof
@@ -164,19 +167,20 @@ export function getConciseEVSummary(car: EnrichedEVModel): ConciseEVSummary {
         ? 'หลังคากระจก + ม่านไฟฟ้า'
         : 'หลังคาทึบ (ไม่ร้อนหัว)';
 
+  const frunkPositive = pa.frunkDetail.replace(/ไม่มี\s*(?:Frunk|ช่องเก็บของหน้า)[^/.·)\n]*/gi, '');
   const hasFrunk =
-    meta.hasFrunk || (/มีช่องเก็บของหน้า|มี Frunk/i.test(pa.frunkDetail) && !/ไม่มี/.test(pa.frunkDetail.slice(0, 15)));
+    meta.hasFrunk || /มีช่องเก็บของหน้า|มี\s*Frunk/i.test(frunkPositive);
   const frunkMatch = pa.frunkDetail.match(/(\d+)\s*ลิตร/);
   const frunk = hasFrunk ? (frunkMatch ? `มี Frunk (${frunkMatch[1]} ลิตร)` : 'มี Frunk หน้า') : 'ไม่มี Frunk';
 
-  const hasPowerTailgate = /ฝาท้ายไฟฟ้า|ประตูสไลด์ไฟฟ้า/.test(pa.hoodAndTailgatePowerDetail);
+  const hasPowerTailgate = /ฝาท้ายไฟฟ้า|ประตูสไลด์ไฟฟ้า|ฝาท้ายกระบะพับลง(?:ด้วย)?ไฟฟ้า|ฝาท้าย\s*2\s*ระบบ/i.test(pa.hoodAndTailgatePowerDetail);
   const tailgate = /ประตูสไลด์ไฟฟ้า/.test(pa.hoodAndTailgatePowerDetail)
     ? 'ประตูสไลด์ + ท้ายไฟฟ้า'
     : hasPowerTailgate
       ? 'ฝาท้ายไฟฟ้า'
       : 'ฝาท้ายเปิดมือ';
 
-  const isNoPushStart = /ไม่มีปุ่มสตาร์ท|เหยียบเบรก.*เข้าเกียร์|นั่งแล้วเหยียบเบรก/.test(pa.startSystem);
+  const isNoPushStart = /ไม่มีปุ่ม(?:กด)?\s*(?:สตาร์ท|Start)|ไร้ปุ่มสตาร์ท|เหยียบเบรก.*เข้าเกียร์|นั่งแล้วเหยียบเบรก/i.test(pa.startSystem);
   const startSystem = isNoPushStart ? 'เหยียบเบรกติดเลย (ไม่มีปุ่ม)' : 'มีปุ่มกดสตาร์ท';
 
   const clearanceMm = metrics.groundClearanceMm || 150;
@@ -849,18 +853,21 @@ export function getBinaryFeatureMatrix(car: EnrichedEVModel): BinaryFeatureItem[
   const deepItems = car.deep30Audit.items;
 
   // 1. Frunk
+  const frunkPositive = pa.frunkDetail.replace(/ไม่มี\s*(?:Frunk|ช่องเก็บของหน้า)[^/.·)\n]*/gi, '');
   const hasFrunk =
-    meta.hasFrunk ||
-    (/มีช่องเก็บของหน้า|มี Frunk/i.test(pa.frunkDetail) && !/ไม่มี/.test(pa.frunkDetail.slice(0, 15)));
+    meta.hasFrunk || /มีช่องเก็บของหน้า|มี\s*Frunk/i.test(frunkPositive);
   const frunkLiters = pa.frunkDetail.match(/(\d+)\s*ลิตร/)?.[1];
 
   // 2. Power Tailgate
-  const hasPowerTailgate = /ฝาท้ายไฟฟ้า|ประตูสไลด์ไฟฟ้า/.test(pa.hoodAndTailgatePowerDetail);
+  const hasPowerTailgate = /ฝาท้ายไฟฟ้า|ประตูสไลด์ไฟฟ้า|ฝาท้ายกระบะพับลง(?:ด้วย)?ไฟฟ้า|ฝาท้าย\s*2\s*ระบบ/i.test(pa.hoodAndTailgatePowerDetail);
 
   // 3. Glass Roof / Sunroof & Electric Shade
-  const hasGlassRoof = /หลังคากระจก|ซันรูฟ|Panoramic/i.test(pa.sunroofAndShadeDetail) && !/หลังคาเหล็กทึบ/.test(pa.sunroofAndShadeDetail);
-  const hasElectricShade = /มีม่านบังแดดไฟฟ้า/.test(pa.sunroofAndShadeDetail);
-  const canOpenSunroof = /เปิดแง้ม\/เลื่อนเปิดกระจก|เปิดได้/.test(pa.sunroofAndShadeDetail);
+  const shadePositive = pa.sunroofAndShadeDetail.replace(/(?:ไม่มี|ไม่ได้มี)ม่าน[^/.·)\n]*/gi, '');
+  const hasGlassRoof =
+    /หลังคากระจก|Panoramic\s*(?:Glass\s*Roof|Sunroof)|ซันรูฟ|Vision Roof/i.test(pa.sunroofAndShadeDetail) &&
+    !/^เป็นหลังคาเหล็กทึบ/i.test(pa.sunroofAndShadeDetail.trim());
+  const hasElectricShade = /มีม่านบังแดดไฟฟ้า|ม่านบังแดดไฟฟ้า|ม่านหลังคาไฟฟ้า|Electric Sunshade|Electric Rollblind/i.test(shadePositive);
+  const canOpenSunroof = /เปิดแง้ม\/เลื่อนเปิดกระจก|เปิดกระจกรับลมได้|ซันรูฟเปิดได้/.test(pa.sunroofAndShadeDetail);
 
   // 4. Rear Wiper
   const rearWiperItem = deepItems[14];
@@ -872,13 +879,16 @@ export function getBinaryFeatureMatrix(car: EnrichedEVModel): BinaryFeatureItem[
 
   // 6. Glovebox
   const hasGlovebox = !/ไม่มีเก๊ะเก็บของ|ไม่มีเก๊ะหน้า/.test(pa.gloveboxDetail);
-  const gloveboxViaScreen = hasGlovebox && /ผ่านหน้าจอ|กดในจอ/.test(pa.gloveboxDetail);
+  const gloveboxViaScreen =
+    hasGlovebox &&
+    !/ไม่ต้อง(?:กด)?ผ่านหน้าจอ|มือ(?:จับ)?เปิดปกติ/.test(pa.gloveboxDetail) &&
+    /กด(?:ปุ่ม|สั่ง)?เปิด(?:เก๊ะ)?(?:ผ่าน|ใน)(?:หน้า)?จอ/i.test(pa.gloveboxDetail);
 
   // 7. Ventilated Seats
   const hasVentilatedSeats = meta.hasVentilatedSeats;
 
   // 8. Push Start Button
-  const hasPushStart = !/ไม่มีปุ่มสตาร์ท|เหยียบเบรก.*เข้าเกียร์|นั่งแล้วเหยียบเบรก/.test(pa.startSystem);
+  const hasPushStart = !/ไม่มีปุ่ม(?:กด)?\s*(?:สตาร์ท|Start)|ไร้ปุ่มสตาร์ท|เหยียบเบรก.*เข้าเกียร์|นั่งแล้วเหยียบเบรก/i.test(pa.startSystem);
 
   // 9. Physical Turn Stalk
   const stalkItem = deepItems[11];
@@ -897,8 +907,16 @@ export function getBinaryFeatureMatrix(car: EnrichedEVModel): BinaryFeatureItem[
   const hasCamera360 = /360|540/.test(car.cabinAndTech.cameraAndApp);
 
   // 13. Dashcam USB / Built-in DVR / Sentry
-  const hasBuiltInDvr = /Sentry|DVR|บันทึกวิดีโอรอบคัน|บันทึกรอบคันได้ในตัว/i.test(pa.dashcamUsbAndSentryDetail);
-  const hasMirrorUsb = /พอร์ต USB.*กระจก|USB หลังกระจก|มีพอร์ต USB/i.test(pa.dashcamUsbAndSentryDetail);
+  const dashcamPositiveClauses = pa.dashcamUsbAndSentryDetail
+    .split(/(?:\/|·|\n|อีกทั้ง|แต่|ข้อสังเกต:|(?=\s*ไม่มี)|(?=\s*ไม่ได้))/)
+    .filter((clause) => !/^\s*(?:ไม่มี|ไม่ได้)/.test(clause))
+    .join(' ');
+  const hasBuiltInDvr = /Sentry|DVR|บันทึกวิดีโอ(?:รอบคัน|4\s*ทิศทาง|จากกล้อง)|บันทึกรอบคันได้ในตัว|Built-in\s*(?:Front\s*)?DVR/i.test(
+    dashcamPositiveClauses
+  );
+  const hasMirrorUsb = /พอร์ต\s*USB[^.]*กระจก|USB[^.]*กระจกมองหลัง|สายไฟ\/พอร์ตตรงกระจกมองหลัง/i.test(
+    dashcamPositiveClauses
+  );
 
   // 14. Auto Park
   const hasAutoPark = meta.hasAutoPark;
@@ -1156,12 +1174,15 @@ export interface TrimResolvedSpecs {
 }
 
 function splitTrimSpecGroups(raw: string): string[] {
-  // Prefer top-level "|" separator; if none, split on "/" that separates distinct spec options (not torque after hp or inside parentheses)
+  // Prefer top-level "|" separator; if none, split on "/" that separates distinct spec options (not torque after hp, city/highway range, km/h, or inside parentheses)
   if (raw.includes('|')) {
     return raw
       .split(/\s*\|\s*/)
       .map((s) => s.trim())
       .filter(Boolean);
+  }
+  if (/ในเมือง.*\/.*ทางไกล/i.test(raw)) {
+    return [raw.trim()];
   }
   const parts: string[] = [];
   let depth = 0;
@@ -1173,9 +1194,10 @@ function splitTrimSpecGroups(raw: string): string[] {
     else if (ch === '/' && depth === 0) {
       const left = raw.slice(start, i).trim();
       const right = raw.slice(i + 1).trim();
-      const leftHasTorqueOrHp = /แรงม้า|hp|วิ/i.test(left);
+      const leftHasUnit = /แรงม้า|hp|วิ|kW|กม\.|\)/i.test(left);
       const rightStartsTorqueOnly = /^\d+\s*Nm/i.test(right);
-      if (leftHasTorqueOrHp && !rightStartsTorqueOnly) {
+      const isKmhOrCityHighway = /^ชม\.|^ทางไกล/i.test(right);
+      if (leftHasUnit && !rightStartsTorqueOnly && !isKmhOrCityHighway) {
         parts.push(left);
         start = i + 1;
       }
@@ -1186,7 +1208,13 @@ function splitTrimSpecGroups(raw: string): string[] {
   return parts;
 }
 
-function matchTrimTextHint(trimText: string, segments: string[], trimCount: number, trimIdx: number): string {
+function matchTrimTextHint(
+  trimText: string,
+  segments: string[],
+  trimCount: number,
+  trimIdx: number,
+  batteryKwh?: number
+): string {
   if (segments.length === 0) return '';
   if (segments.length === 1) return segments[0];
 
@@ -1208,11 +1236,49 @@ function matchTrimTextHint(trimText: string, segments: string[], trimCount: numb
     if (fwdSeg) return fwdSeg;
   }
 
-  // Match keywords like Dynamic, Premium, Standard, Long Range, GT, Ultra, Pro, Max
-  const keywords = ['dynamic', 'standard', 'lite', 'air', 'core', 'pro', 'plus', 'premium', 'long range', 'lr', 'exclusive', 'luxury', 'ultra', 'smart', 'max', 'gt', 'performance', 'n line', 'gull-wing', 'awd', '2wd', '4wd'];
-  for (const kw of keywords) {
-    if (lowerTrim.includes(kw)) {
-      const seg = segments.find((s) => s.toLowerCase().includes(kw));
+  // Match explicit battery kWh when segments contain capacity hints (e.g. "58 kWh", "72.6 kWh", "84 kWh")
+  if (batteryKwh && batteryKwh > 0) {
+    const batStr = String(batteryKwh);
+    const batInt = String(Math.round(batteryKwh));
+    const batSeg = segments.find(
+      (s) =>
+        new RegExp(`\\b${batStr.replace('.', '\\.')}\\b`).test(s) ||
+        new RegExp(`\\b${batInt}\\s*kWh\\b`, 'i').test(s)
+    );
+    if (batSeg) return batSeg;
+  }
+
+  // Ordered longest/most-specific keywords first to prevent partial collisions (e.g. "s07 l" before "s07")
+  const keywords: Array<[RegExp, RegExp]> = [
+    [/s07\s*l\b/i, /s07\s*l\b/i],
+    [/n\s*line/i, /n\s*line/i],
+    [/long\s*range|\blr\b/i, /long\s*range|\blr\b|max/i],
+    [/gull-?wing/i, /gull-?wing/i],
+    [/extended/i, /extended|ext\b/i],
+    [/exclusive/i, /exclusive/i],
+    [/performance/i, /performance/i],
+    [/dynamic/i, /dynamic|dyn\b/i],
+    [/standard|\bstd\b/i, /standard|\bstd\b/i],
+    [/premium/i, /premium|prem\b/i],
+    [/luxury/i, /luxury/i],
+    [/ultra/i, /ultra/i],
+    [/smart/i, /smart/i],
+    [/max/i, /max/i],
+    [/plus/i, /plus/i],
+    [/lite/i, /lite/i],
+    [/core/i, /core/i],
+    [/air/i, /air/i],
+    [/pro\b/i, /pro\b/i],
+    [/gt\b/i, /gt\b/i],
+    [/d\+/i, /d\+/i],
+    [/x\+/i, /x\+/i],
+    [/v\+/i, /v\+/i],
+    [/2wd/i, /2wd/i],
+    [/4wd/i, /4wd/i],
+  ];
+  for (const [trimPat, segPat] of keywords) {
+    if (trimPat.test(trimText)) {
+      const seg = segments.find((s) => segPat.test(s));
       if (seg) return seg;
     }
   }
@@ -1276,7 +1342,7 @@ export function getTrimResolvedSpecs(
 
   // Horsepower & Torque
   const powerSegs = splitTrimSpecGroups(car.powerAndBattery.powerTorque);
-  const matchedPowerSeg = matchTrimTextHint(trimCombined, powerSegs, car.trims.length, safeIdx);
+  const matchedPowerSeg = matchTrimTextHint(trimCombined, powerSegs, car.trims.length, safeIdx, batteryKwh);
   const noteHpMatch = trimCombined.match(/(\d+)\s*(?:แรงม้า|hp)/i);
   const segHpMatch = matchedPowerSeg.match(/(\d+)\s*(?:แรงม้า|hp)/i);
   const allHpNums = [...car.powerAndBattery.powerTorque.matchAll(/(\d+)\s*(?:แรงม้า|hp)/gi)].map((m) =>
@@ -1307,7 +1373,7 @@ export function getTrimResolvedSpecs(
   const noteAccelMatch = trimCombined.match(/0[–-]100[^0-9]*?(\d+(?:\.\d+)?)\s*วิ/);
   const accelPipeSegs = car.powerAndBattery.accelTopSpeed.split(/\|?\s*Top Speed/i)[0] ?? car.powerAndBattery.accelTopSpeed;
   const accelSegs = splitTrimSpecGroups(accelPipeSegs.replace(/0[–-]100\s*กม\.\/ชม\.?\s*(?:ใน)?\s*/gi, ''));
-  const matchedAccelSeg = matchTrimTextHint(trimCombined, accelSegs, car.trims.length, safeIdx);
+  const matchedAccelSeg = matchTrimTextHint(trimCombined, accelSegs, car.trims.length, safeIdx, batteryKwh);
   const segAccelNum =
     matchedAccelSeg.match(/0[–-]100[^0-9]*?(\d+(?:\.\d+)?)\s*วิ/) ??
     matchedAccelSeg.match(/(\d+(?:\.\d+)?)\s*วิ/);
@@ -1320,21 +1386,26 @@ export function getTrimResolvedSpecs(
   const topSpeedShort = summary.topSpeedShort;
 
   // DC peak kW
-  const dcPart = car.powerAndBattery.charging.split('/ AC')[0] || car.powerAndBattery.charging;
-  const noteDcMatch = trimCombined.match(/DC\s*(?:สูงสุด)?\s*(\d+(?:\.\d+)?)\s*kW/i);
+  const dcPart = (car.powerAndBattery.charging.split('/ AC')[0] || car.powerAndBattery.charging).replace(/V2L.*$/i, '');
+  const noteDcMatch = trimCombined.match(/DC\s*(?:สูงสุด|Ultra-Fast)?\s*(\d+(?:\.\d+)?)\s*kW/i);
   const supportsDc = metrics.supportsDcFastCharge && !/ไม่รองรับ\s*DC/i.test(trimCombined);
+  const dcSegs = splitTrimSpecGroups(dcPart);
+  const matchedDcSeg = matchTrimTextHint(trimCombined, dcSegs, car.trims.length, safeIdx, batteryKwh);
+  const matchedDcVals = [...matchedDcSeg.matchAll(/(\d+(?:\.\d+)?)\s*kW/gi)].map((m) => parseFloat(m[1]));
   const dcNumsInCharging = [...dcPart.matchAll(/(\d+(?:\.\d+)?)\s*kW/gi)].map((m) => parseFloat(m[1]));
   const dcPeakKw = !supportsDc
     ? 0
     : noteDcMatch
       ? parseFloat(noteDcMatch[1])
-      : dcNumsInCharging.length === car.trims.length
-        ? dcNumsInCharging[safeIdx]
-        : car.trims.length > 1 && metrics.batteryKwh > 0 && dcNumsInCharging.length >= 2
-          ? batteryKwh >= metrics.batteryKwh - 1
-            ? Math.max(...dcNumsInCharging)
-            : Math.min(...dcNumsInCharging)
-          : metrics.maxDcKw;
+      : matchedDcVals.length > 0
+        ? Math.max(...matchedDcVals)
+        : dcNumsInCharging.length === car.trims.length
+          ? dcNumsInCharging[safeIdx]
+          : car.trims.length > 1 && metrics.batteryKwh > 0 && dcNumsInCharging.length >= 2
+            ? batteryKwh >= metrics.batteryKwh - 1
+              ? Math.max(...dcNumsInCharging)
+              : Math.min(...dcNumsInCharging)
+            : metrics.maxDcKw;
 
   const dcTimeFromNote = trimCombined.match(/DC[^/]*?(\d{1,2}[–-]\d{2}%[^/)]*นาที)/);
   const dcTimeText = !supportsDc
@@ -1343,15 +1414,26 @@ export function getTrimResolvedSpecs(
       ? dcTimeFromNote[1]
       : summary.dcTimeLabel;
 
-  // Real-world range for this trim
+  // Real-world range for this trim (strip NEDC first, then match trim segments accurately)
+  const cleanRealRange = car.powerAndBattery.realRange
+    .replace(/\*?\s*\(?\s*NEDC[^)]*\)?/gi, '')
+    .replace(/NEDC\s*~?\d+[^/|]*/gi, '')
+    .trim();
+  const rangeSegs = splitTrimSpecGroups(cleanRealRange);
   let realRangeShort = getShortRealRange(car);
-  if (car.trims.length > 1 && metrics.batteryKwh > 0 && Math.abs(batteryKwh - metrics.batteryKwh) > 2) {
+  if (rangeSegs.length >= 2) {
+    const matchedRangeSeg = matchTrimTextHint(trimCombined, rangeSegs, car.trims.length, safeIdx, batteryKwh);
+    const rangeNumMatch = matchedRangeSeg.match(/~?(\d{3}(?:\s*[–-]\s*\d{3})?)\s*กม\./);
+    if (rangeNumMatch) {
+      realRangeShort = `~${rangeNumMatch[1].replace(/\s+/g, '')} กม.`;
+    }
+  } else if (car.trims.length > 1 && metrics.batteryKwh > 0 && Math.abs(batteryKwh - metrics.batteryKwh) > 2) {
     const scaledKm = Math.round(metrics.realHighwayRangeKm * (batteryKwh / metrics.batteryKwh));
     const low = Math.max(120, Math.round((scaledKm - 20) / 10) * 10);
     const high = Math.max(low + 20, Math.round((scaledKm + 15) / 10) * 10);
     realRangeShort = `~${low}–${high} กม.`;
-  } else if (driveTag === 'AWD' && /Single Motor|RWD/i.test(car.powerAndBattery.realRange)) {
-    const awdRangeMatch = car.powerAndBattery.realRange.match(/~?(\d{3}[–-]\d{3})\s*กม\.[^/]*AWD/);
+  } else if (driveTag === 'AWD' && /Single Motor|RWD/i.test(cleanRealRange)) {
+    const awdRangeMatch = cleanRealRange.match(/~?(\d{3}[–-]\d{3})\s*กม\.[^/]*AWD/);
     if (awdRangeMatch) {
       realRangeShort = `~${awdRangeMatch[1]} กม.`;
     }

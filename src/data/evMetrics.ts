@@ -184,12 +184,19 @@ export function parseEVMetrics(car: EVModel): ParsedEVMetrics {
     batCandidates.length > 0 ? Math.max(...batCandidates) : parseFirstNumber(batClean) ?? 50;
 
   // 7. Real-world city vs highway range (km)
-  const rangeText = car.powerAndBattery.realRange.replace(/,/g, '');
+  const rangeText = car.powerAndBattery.realRange
+    .replace(/,/g, '')
+    .replace(/\*?\s*\(?\s*NEDC[^)]*\)?/gi, '')
+    .replace(/\d+(?:\s*[–-]\s*\d+)?\s*กม\.\/ชม\.?/gi, '');
   const cityPart = rangeText.split(/ทางไกล/)[0] ?? rangeText;
   const hwPart = rangeText.includes('ทางไกล') ? rangeText.split(/ทางไกล/)[1] : '';
 
-  const cityNums = parseAllNumbers(cityPart).filter((n) => n >= 120 && n <= 800);
-  const hwNums = parseAllNumbers(hwPart).filter((n) => n >= 120 && n <= 800);
+  const extractKm = (part: string) =>
+    [...part.matchAll(/(\d{3})(?:\s*[–-]\s*(\d{3}))?\s*กม\./g)].flatMap((m) =>
+      [m[1], m[2]].filter(Boolean).map((n) => Number(n))
+    );
+  const cityNums = extractKm(cityPart).filter((n) => n >= 120 && n <= 800);
+  const hwNums = extractKm(hwPart).filter((n) => n >= 120 && n <= 800);
 
   const realCityRangeKm =
     cityNums.length > 0 ? Math.max(...cityNums) : meta.maxRealRangeKm || 320;

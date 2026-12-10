@@ -34,19 +34,19 @@ export const SUB_2M_VERIFIED_EV_MODELS: EVModel[] = [
         name: 'Dynamic RWD (61.4 kWh)',
         listPrice: 1199000,
         promoPrice: 999900,
-        note: 'แคมเปญส่วนลดพิเศษ / แบต 61.44 kWh / 204 แรงม้า / DC 110 kW / ล้อ 18 นิ้ว',
+        note: 'แคมเปญส่วนลดพิเศษ / แบต 61.44 kWh / 204 แรงม้า / 0–100 ใน 7.5 วิ / DC 110 kW / ล้อ 18 นิ้ว',
       },
       {
         name: 'Premium RWD (82.5 kWh)',
         listPrice: 1399000,
         promoPrice: 1099900,
-        note: 'รุ่นคุ้มสุด วิ่งไกลสุด / แบต 82.56 kWh / 313 แรงม้า / DC 150 kW / จอ HUD + เครื่องเสียง Dynaudio 12 ลำโพง',
+        note: 'รุ่นคุ้มสุด วิ่งไกลสุด / แบต 82.56 kWh / 313 แรงม้า / 0–100 ใน 5.9 วิ / DC 150 kW / จอ HUD + เครื่องเสียง Dynaudio 12 ลำโพง',
       },
       {
         name: 'AWD Performance (530 แรงม้า)',
         listPrice: 1599000,
         promoPrice: 1199900,
-        note: 'มอเตอร์คู่ ขับ 4 ล้อ AWD / 530 แรงม้า 670 Nm / 0–100 ใน 3.8 วิ / โช้คปรับความหนืด FSD + ระบบ iTAC',
+        note: 'มอเตอร์คู่ ขับ 4 ล้อ AWD / 530 แรงม้า 670 Nm / 0–100 ใน 3.8 วิ / DC 150 kW / โช้คปรับความหนืด FSD + ระบบ iTAC',
       },
     ],
     dimensions: {
@@ -118,13 +118,13 @@ export const SUB_2M_VERIFIED_EV_MODELS: EVModel[] = [
         name: 'Sealion 7 Premium RWD',
         listPrice: 1249900,
         promoPrice: 1149900,
-        note: 'ขับหลัง 313 แรงม้า / แบต 82.56 kWh / ม่านหลังคาไฟฟ้า / เบาะหนัง Nappa เป่าลม / โช้ค FSD',
+        note: 'ขับหลัง 313 แรงม้า / 0–100 ใน 6.7 วิ / DC 150 kW / แบต 82.56 kWh / ม่านหลังคาไฟฟ้า / เบาะหนัง Nappa เป่าลม / โช้ค FSD',
       },
       {
         name: 'Sealion 7 AWD Performance (530 แรงม้า)',
         listPrice: 1399900,
         promoPrice: 1249900,
-        note: 'ขับ 4 ล้อ AWD 530 แรงม้า 690 Nm / 0–100 ใน 4.5 วิ / ล้อ 20 นิ้ว + คาลิปเปอร์เบรกสีแดง',
+        note: 'ขับ 4 ล้อ AWD 530 แรงม้า 690 Nm / 0–100 ใน 4.5 วิ / DC 150 kW / ล้อ 20 นิ้ว + คาลิปเปอร์เบรกสีแดง',
       },
     ],
     dimensions: {
@@ -193,13 +193,13 @@ export const SUB_2M_VERIFIED_EV_MODELS: EVModel[] = [
         name: 'Deepal S07 (รุ่นปรับปรุงแบต 3C LFP / Standard)',
         listPrice: 1399000,
         promoPrice: 1099000,
-        note: 'แคมเปญส่วนลดใหญ่ / ขับหลัง 258 แรงม้า / Frunk หน้าใหญ่ 125 ลิตร / ม่านหลังคาไฟฟ้า',
+        note: 'แคมเปญส่วนลดใหญ่ / ขับหลัง 258 แรงม้า / แบต 68.8 kWh 3C LFP ชาร์จ DC 167 kW / Frunk หน้าใหญ่ 125 ลิตร / ม่านหลังคาไฟฟ้า',
       },
       {
         name: 'Deepal S07 L (Long Range 79.97 kWh)',
         listPrice: 1499000,
         promoPrice: 1219000,
-        note: 'แบตใหญ่ 79.97 kWh NMC / วิ่งไกลขึ้น NEDC 560 กม. (วิ่งจริง ~460–490 กม.)',
+        note: 'แบตใหญ่ 79.97 kWh NMC / 218 แรงม้า / DC 90 kW / วิ่งจริง ~460–490 กม.',
       },
     ],
     dimensions: {
@@ -218,10 +218,10 @@ export const SUB_2M_VERIFIED_EV_MODELS: EVModel[] = [
     powerAndBattery: {
       drivetrain: 'ขับเคลื่อนล้อหลัง (RWD) / ช่วงล่างหน้า MacPherson Strut + หลังอิสระ Multi-link (H-Arm)',
       powerTorque: '258 แรงม้า / 320 Nm (S07) | 218 แรงม้า / 320 Nm (S07 L)',
-      accelTopSpeed: '0–100 กม./ชม. ใน 6.7 วิ / ความเร็วสูงสุด 180 กม./ชม.',
-      battery: '66.8–68.8 kWh (รุ่นเริ่มต้น) / 79.97 kWh (รุ่น S07 L)',
+      accelTopSpeed: '0–100 กม./ชม. ใน 6.7 วิ (S07) | 7.6 วิ (S07 L) | Top Speed 180 กม./ชม.',
+      battery: '68.8 kWh (S07 — LFP 3C) / 79.97 kWh (S07 L — NMC)',
       realRange: 'วิ่งจริง ~410–440 กม. (Standard) / ~470–500 กม. (S07 L)',
-      charging: 'DC สูงสุด 90 kW (รุ่นแรก) หรืออัปเกรด 167 kW (รุ่นแบต 3C LFP ใหม่ 30–80% ~15–20 นาที) / AC 7 kW / V2L 3.3 kW',
+      charging: 'DC สูงสุด 167 kW (S07 แบต 3C LFP 30–80% ~15–20 นาที) | 90 kW (S07 L) / AC 7 kW / V2L 3.3 kW',
     },
     cabinAndTech: {
       screens:
@@ -953,19 +953,19 @@ export const SUB_2M_VERIFIED_EV_MODELS: EVModel[] = [
         name: 'IONIQ 5 Premium (58 kWh)',
         listPrice: 1699000,
         promoPrice: 1399000,
-        note: 'แคมเปญส่วนลดพิเศษ / แบต 58 kWh 800V / 170 แรงม้า / ชาร์จเร็ว Ultra-Fast 350 kW (10–80% ใน 18 นาที)',
+        note: 'แคมเปญส่วนลดพิเศษ / แบต 58 kWh 800V / 170 แรงม้า / 0–100 ใน 8.5 วิ / ชาร์จเร็ว Ultra-Fast 350 kW (10–80% ใน 18 นาที) / หลังคาทึบ',
       },
       {
         name: 'IONIQ 5 Exclusive (72.6 kWh)',
         listPrice: 1829000,
         promoPrice: 1549000,
-        note: 'แบตใหญ่ขึ้น 72.6 kWh / 217 แรงม้า / เบาะ Relaxation คู่หน้าพร้อมที่พักน่อง + คอนโซลกลางเลื่อนได้ + ลำโพง Bose',
+        note: 'แบตใหญ่ขึ้น 72.6 kWh / 217 แรงม้า / 0–100 ใน 7.4 วิ / DC สูงสุด 350 kW / หลังคา Vision Roof ม่านไฟฟ้า + เบาะ Relaxation คู่หน้า + ลำโพง Bose',
       },
       {
-        name: 'IONIQ 5 N Line (84 kWh โฉมปรับใหม่)',
-        listPrice: 1989000,
-        promoPrice: 1799000,
-        note: 'แบตใหม่ใหญ่ 84 kWh / 229 แรงม้า / ชุดแต่งสปอร์ต N Line + เพิ่มใบปัดน้ำฝนกระจกหลังแล้ว',
+        name: 'IONIQ 5 N Line (84 kWh MY2026 ประกอบไทย)',
+        listPrice: 1699000,
+        promoPrice: 1399000,
+        note: 'โปรล็อตแรก 400 คัน 1.399 ล้าน (คันที่ 401–600: 1.449 ล้าน) / แบต 84 kWh / 228 แรงม้า / 0–100 ใน 7.4 วิ / DC 350 kW / Bluelink App + Wireless CarPlay + ใบปัดน้ำฝนหลัง',
       },
     ],
     dimensions: {
@@ -983,20 +983,20 @@ export const SUB_2M_VERIFIED_EV_MODELS: EVModel[] = [
     },
     powerAndBattery: {
       drivetrain: 'ขับเคลื่อนล้อหลัง (RWD) แพลตฟอร์ม E-GMP 800V / ช่วงล่างหน้า MacPherson + หลังอิสระ Multi-link',
-      powerTorque: '170 แรงม้า / 350 Nm (58 kWh) | 217–229 แรงม้า / 350 Nm (72.6 / 84 kWh)',
-      accelTopSpeed: '0–100 กม./ชม. ใน 8.5 วิ / 7.4 วิ | Top Speed 185 กม./ชม.',
+      powerTorque: '170 แรงม้า / 350 Nm (58 kWh) | 217–228 แรงม้า / 350 Nm (72.6 / 84 kWh)',
+      accelTopSpeed: '0–100 กม./ชม. ใน 8.5 วิ (58 kWh) | 7.4 วิ (72.6 / 84 kWh) | Top Speed 185 กม./ชม.',
       battery: '58.0 / 72.6 / 84.0 kWh (NMC 800V)',
       realRange: 'วิ่งจริง ~350–380 กม. (58 kWh) / ~430–460 กม. (72.6 kWh) / ~490–520 กม. (84 kWh)',
       charging: 'สถาปัตยกรรม 800V รองรับตู้ชาร์จ DC สูงสุด 350 kW (ชาร์จจริง ~220–240 kW 10–80% เพียง 18 นาที) / AC 11 kW / V2L 3.6 kW (ทั้งในรถและหัวแปลงนอกรถ)',
     },
     cabinAndTech: {
       screens:
-        'จอคู่ 12.3 นิ้ว (เรือนไมล์ 12.3 นิ้ว + จอกลาง 12.3 นิ้ว) / รองรับ Apple CarPlay & Android Auto (รุ่นแรกใช้สาย รุ่น N Line ใหม่ไร้สาย แผนที่ขึ้นจอกลาง 12.3 นิ้ว และแสดงลูกศรนำทางบนเรือนไมล์)',
-      roofAndMirrors: 'หลังคากระจก Vision Roof พร้อมม่านบังแดดไฟฟ้าปิดทึบได้จากโรงงาน (รุ่น Exclusive/N Line)',
+        'จอคู่ 12.3 นิ้ว (เรือนไมล์ 12.3 นิ้ว + จอกลาง 12.3 นิ้ว) / รองรับ Apple CarPlay & Android Auto (รุ่นแรกใช้สาย รุ่น N Line MY2026 ไร้สาย แผนที่ขึ้นจอกลาง 12.3 นิ้ว และแสดงลูกศรนำทางบนเรือนไมล์)',
+      roofAndMirrors: 'รุ่น Premium หลังคาทึบ / รุ่น Exclusive และ N Line ได้หลังคากระจก Vision Roof พร้อมม่านบังแดดไฟฟ้าปิดทึบจากโรงงาน',
       seatsAndSteering:
         'มีปุ่มกด Start/Stop จริงบนคอนโซล พร้อมปุ่มกดแอร์และปุ่มลัดจริงใช้งานง่ายมาก / เบาะคู่หน้า Relaxation Seat ปรับเอนนอนพร้อมที่รองน่องไฟฟ้า + เบาะเป่าลมระบายอากาศคู่หน้า / คอนโซลกลาง Universal Island เลื่อนหน้า-หลังได้ 140 มม.',
       chargingPorts: 'แท่นชาร์จไร้สาย + USB หน้า-หลัง + ปลั๊กไฟ 220V V2L ใต้เบาะหลังเสียบโน้ตบุ๊ก/เครื่องใช้ไฟฟ้าได้ทันที',
-      cameraAndApp: 'กล้องรอบคัน 360° + กล้องแสดงภาพมุมอับสายตาบนหน้าปัดเวลาเปิดไฟเลี้ยว (BVM) + ถอยจอดด้วยรีโมท RSPA',
+      cameraAndApp: 'กล้องรอบคัน 360° + กล้องแสดงภาพมุมอับสายตาบนหน้าปัดเวลาเปิดไฟเลี้ยว (BVM) + ถอยจอดด้วยรีโมท RSPA + Bluelink App (N Line MY2026)',
     },
     reviewsAndAudit: {
       pros: [
@@ -1232,7 +1232,7 @@ const PRACTICAL_OVERRIDES: Record<string, Partial<EVPracticalAudit>> = {
     suspensionAndRideQuirks:
       'จุดศูนย์ถ่วงต่ำกว่า S07 ทำให้เข้าโค้งนิ่งกว่า แต่ช่วงล่างหลังยังมีจังหวะเด้งยืดตัวเร็วเมื่อผ่านคอสะพานความเร็วสูง',
     homeChargerCost:
-      'รถราคาโปรเคลียร์สต็อก (~8.99 แสน) บางดีลเลอร์ตัดของแถม Home Charger ออก หากต้องซื้อติดเองเตรียมงบ ~18,000–25,000 บาท',
+      'รถราคาโปรเคลียร์สต็อก (~8.99 แสน) ไม่แถม Home Charger แล้ว หากต้องซื้อ Wallbox ติดตั้งเองเตรียมงบ ~18,000–25,000 บาท',
   },
   'byd-seal': {
     frunkDetail: 'มี Frunk หน้า 53 ลิตร พร้อมฝาปิดกันฝุ่นเรียบร้อย',
@@ -1425,12 +1425,12 @@ const PRACTICAL_OVERRIDES: Record<string, Partial<EVPracticalAudit>> = {
     adasAndDrivingAidsDetail:
       'ระบบ Hyundai SmartSense เสถียรและเป็นธรรมชาติมาก ไม่กระชากพวงมาลัยมั่ว พร้อมกล้อง Blind-Spot View Monitor (BVM) แสดงภาพวิดีโอมุมอับสายตาขึ้นบนจอเรือนไมล์ทันทีที่ยกก้านไฟเลี้ยว และถอยจอดด้วยรีโมทกุญแจ RSPA',
     softwareAndAppDetail:
-      'ซอฟต์แวร์ Hyundai เสถียร ไม่ค้าง มีปุ่มลัดจริงให้กดครบไม่ง้อจอสัมผัสอย่างเดียว (ข้อสังเกตคือแอปรีโมทมือถือในไทยบางล็อตมีฟีเจอร์จำกัดกว่าแบรนด์จีน แต่กดสั่งเดินหน้า-ถอยหลังและเปิดแอร์ล่วงหน้าผ่านรีโมทกุญแจ Smart Key ได้โดยตรงไม่ต้องกลัวเน็ตล่ม)',
+      'ซอฟต์แวร์ Hyundai เสถียร ไม่ค้าง มีปุ่มลัดจริงให้กดครบ / รุ่น N Line MY2026 เพิ่มรองรับแอป Hyundai Bluelink สั่งเปิดแอร์-ล็อกรถผ่านมือถือและ Wireless Apple CarPlay แล้ว (ส่วนรุ่น Premium/Exclusive ล็อตนำเข้าเดิมสั่งเปิดแอร์และเลื่อนรถเดินหน้า-ถอยหลังผ่านรีโมทกุญแจ Smart Key)',
     suspensionAndRideQuirks:
       'ช่วงล่างเซ็ตมานุ่มสุขุมซับแรงกระแทกดีมาก เก็บเสียงเงียบ ไม่เด้งย้วย แต่เนื่องจากฐานล้อยาว 3 เมตร เวลาเปลี่ยนเลนกระชั้นชิดจะให้ความรู้สึกเป็นรถครอบครัวขนาดใหญ่มากกว่ารถสปอร์ตคล่องตัว',
     homeChargerCost: 'แถมฟรี Home Charger พร้อมบริการติดตั้งมาตรฐานจาก Hyundai Mobility Thailand',
     sunroofAndShadeDetail:
-      'หลังคากระจก Vision Roof ขนาดใหญ่ (บานกระจกตายตัวเปิดรับลมไม่ได้) แต่ "มีม่านบังแดดไฟฟ้า (Electric Rollblind)" กดปุ่มเลื่อนเปิด-ปิดทึบจากในรถได้เลย ไม่ต้องติดม่านเสริม',
+      'แยกตามรุ่นย่อย: รุ่น Premium เป็นหลังคาทึบ ส่วนรุ่น Exclusive และ N Line MY2026 ได้หลังคากระจก Vision Roof ขนาดใหญ่พร้อม "ม่านบังแดดไฟฟ้า (Electric Rollblind)" กดปุ่มเลื่อนเปิด-ปิดทึบกันแดดไทยได้ 100% ไม่ต้องติดม่านเสริม',
     doorHandleAndEntryDetail:
       'มือจับประตูด้านนอกแบบเรียบฝังตัวถัง (Flush Door Handles) ในรุ่น Exclusive/N Line กางออกด้วยมอเตอร์ไฟฟ้าอัตโนมัติเมื่อเดินถือรีกุญแจเข้าใกล้ (Auto Pop-out) ส่วนด้านในเป็นมือดึงกลไกปกติ ใช้งานง่ายแม้แบต 12V หมด',
     drivingModesAndAutopilotDetail:
@@ -1438,7 +1438,7 @@ const PRACTICAL_OVERRIDES: Record<string, Partial<EVPracticalAudit>> = {
     dashcamUsbAndSentryDetail:
       'จอกลาง 12.3 นิ้วคู่เรือนไมล์ 12.3 นิ้ว / ไม่มีกล้องบันทึก DVR และไม่มีโหมดบันทึกรอบคันตอนจอดจากโรงงานสเปกไทย อีกทั้งไม่มีช่อง USB ตรงกระจกมองหลัง ต้องเดินสายไฟกล้องหน้ารถเก็บขอบเสา A ลงมาเสียบพอร์ต USB/12V ที่คอนโซลหน้า',
     historicalBugsAndFixesDetail:
-      'ปัญหาประจำรุ่นที่เคยพบทั่วโลกและในไทยคือ "กล่องควบคุมการชาร์จ ICCU (Integrated Charging Control Unit)" เสียหรือฟิวส์ขาดทำให้แบตลูกเล็ก 12V ไม่ชาร์จจนรถสตาร์ทไม่ติด — ปัจจุบัน Hyundai Thailand มีแคมเปญ Recall อัปเดตซอฟต์แวร์ ICCU และเปลี่ยนอะไหล่ชุดปรับปรุงให้ฟรี รวมถึงโฉม N Line MY2025–2026 เพิ่มใบปัดน้ำฝนกระจกหลังที่รุ่นแรกไม่มีมาให้แล้ว',
+      'ปัญหาประจำรุ่นที่เคยพบทั่วโลกและในไทยคือ "กล่องควบคุมการชาร์จ ICCU (Integrated Charging Control Unit)" เสียหรือฟิวส์ขาดทำให้แบตลูกเล็ก 12V ไม่ชาร์จจนรถสตาร์ทไม่ติด — ปัจจุบัน Hyundai Thailand มีแคมเปญ Recall อัปเดตซอฟต์แวร์ ICCU และเปลี่ยนอะไหล่ชุดปรับปรุงให้ฟรี รวมถึงโฉม N Line MY2026 ประกอบไทยเพิ่มใบปัดน้ำฝนหลัง Bluelink และ Wireless CarPlay มาให้ครบแล้ว',
   },
   'lepas-l6-ev': {
     frunkDetail:
@@ -1462,6 +1462,20 @@ const PRACTICAL_OVERRIDES: Record<string, Partial<EVPracticalAudit>> = {
     homeChargerCost:
       'แถมฟรี Home Charger พร้อมติดตั้ง + ประกันภัยชั้น 1 นาน 1 ปี + รับประกันแบตเตอรี่ตลอดอายุการใช้งาน (Lifetime Warranty) จาก LEPAS Thailand',
   },
+  'gwm-ora-good-cat-ckd': {
+    homeChargerCost:
+      'แคมเปญปกติแถมฟรี GWM Home Charger 7 kW พร้อมติดตั้งมาตรฐาน (เดินสายฟรีตามระยะโปรโมชัน หากต้องอัปเกรดมิเตอร์ TOU การไฟฟ้ามีค่าใช้จ่าย ~4,500–7,000 บ.)',
+  },
+  'byd-m6': {
+    sunroofAndShadeDetail:
+      'แยกตามรุ่นย่อย: รุ่น Dynamic เป็นหลังคาทึบไม่ร้อนศีรษะ ส่วนรุ่นท็อป Extended ได้หลังคากระจก Panoramic พร้อม "ม่านบังแดดไฟฟ้า (Electric Sunshade)" ปิดทึบกันแดดไทยได้ 100%',
+  },
+  'byd-seal-6-ev': {
+    sunroofAndShadeDetail:
+      'แยกตามรุ่นย่อย: รุ่น Standard และ Dynamic เป็นหลังคาเหล็กทึบไม่ร้อนหัว ส่วนรุ่นท็อป Premium ได้หลังคากระจก Panoramic พร้อม "ม่านบังแดดไฟฟ้า (Electric Sunshade)" ปิดทึบจากโรงงาน',
+    doorHandleAndEntryDetail:
+      'ประตูมีกรอบกระจกแข็งแรงเก็บเสียงดี พร้อมมือจับประตูด้านนอกแบบดึงกึ่งเรียบตัวถัง (Semi-Flush Mechanical Pull Handle) ทนทานไม่ต้องกลัวมอเตอร์ค้าง และเปิดจากด้านใน-นอกได้ปกติแม้แบต 12V หมด',
+  },
 };
 
 export function getEVPracticalAudit(car: EVModel): EVPracticalAudit {
@@ -1470,7 +1484,8 @@ export function getEVPracticalAudit(car: EVModel): EVPracticalAudit {
 
   // 1. Frunk detail
   const combinedCargo = `${car.rearAndCargo.trunkCapacity} ${car.rearAndCargo.tailgateAndHood}`;
-  const frunkLitersMatch = combinedCargo.match(/Frunk[^0-9]*?(\d+)\s*ลิตร/i);
+  const positiveCargo = combinedCargo.replace(/ไม่มี[^/.·|)\n]*?(?:Frunk|ช่องเก็บของหน้า)/gi, '');
+  const frunkLitersMatch = positiveCargo.match(/Frunk[^0-9]*?(\d+)\s*ลิตร/i);
   let frunkDetail: string;
   if (override?.frunkDetail) {
     frunkDetail = override.frunkDetail;
@@ -1480,10 +1495,7 @@ export function getEVPracticalAudit(car: EVModel): EVPracticalAudit {
       liters >= 70
         ? `มี Frunk หน้าขนาดใหญ่ ${liters} ลิตร (ใส่กระเป๋าเดินทางใบเล็ก/ของมีกลิ่นแยกได้สบาย)`
         : `มีช่องเก็บของหน้า (Frunk) ${liters} ลิตร (เก็บสายชาร์จ/กระเป๋าเป้ได้)`;
-  } else if (
-    /มี\s*Frunk|มีช่องเก็บของหน้า/i.test(combinedCargo) &&
-    !/ไม่มี\s*Frunk|ไม่มีช่องเก็บของหน้า/i.test(combinedCargo)
-  ) {
+  } else if (/มี\s*Frunk|มีช่องเก็บของหน้า/i.test(positiveCargo)) {
     frunkDetail = 'มีช่องเก็บของใต้ฝากระโปรงหน้า (Frunk) สำหรับเก็บสายชาร์จและของใช้';
   } else {
     frunkDetail =
@@ -1730,7 +1742,7 @@ export function getEVPracticalAudit(car: EVModel): EVPracticalAudit {
   if (override?.sunroofAndShadeDetail) {
     sunroofAndShadeDetail = override.sunroofAndShadeDetail;
   } else if (
-    /tesla-model-3|tesla-model-y|byd-seal$|deepal-s07|deepal-l07|xpeng-g6|zeekr-x|volvo-ex30|gwm-ora-07|xpeng-l03|byd-seal-6-ev/.test(
+    /tesla-model-3|tesla-model-y|byd-seal$|deepal-l07|xpeng-g6|zeekr-x|volvo-ex30|gwm-ora-07|xpeng-l03/.test(
       car.id
     )
   ) {
@@ -1742,13 +1754,15 @@ export function getEVPracticalAudit(car: EVModel): EVPracticalAudit {
     sunroofAndShadeDetail =
       'จัดเต็มที่สุด! ได้หลังคากระจก Panoramic Sunroof ที่ "กดปุ่มเปิดแง้ม/เลื่อนเปิดกระจกรับลมได้ด้วยไฟฟ้า" พร้อม "ม่านบังแดดไฟฟ้า (Electric Sunshade)" ปิดทึบกันแดดเมืองไทยได้ 100% สั่งเปิด-ปิดผ่านสวิตช์เพดานหรือสั่งงานด้วยเสียงได้เลย';
   } else if (
-    /byd-sealion-7|byd-m6|deepal-s05|gac-aion-v|gac-aion-y-plus|gac-hyptec-ht|leapmotor-c10|leapmotor-b10|mg-s5-ev|mg-maxus-7|deepal-e07|neta-x|jaecoo-5-ev|changan-nevo-q05|byd-atto-2/.test(
+    /byd-sealion-7|byd-m6|deepal-s07|deepal-s05|gac-aion-v|gac-aion-y-plus|gac-aion-ut|gac-hyptec-ht|leapmotor-c10|leapmotor-b10|mg-s5-ev|mg-maxus-7|deepal-e07|neta-x|jaecoo-5-ev|changan-nevo-q05|byd-atto-2|byd-dolphin|mg-urban/.test(
       car.id
     )
   ) {
-    sunroofAndShadeDetail =
-      'มีหลังคากระจก Panoramic Glass Roof (บานกระจกตายตัวไม่รั่วซึมง่าย) มาพร้อม "ม่านบังแดดไฟฟ้า (Electric Sunshade)" จากโรงงาน กดปุ่มเลื่อนม่านปิดทึบกันความร้อนตอนกลางวันได้สนิท 100% และเปิดม่านชมวิวตอนกลางคืนได้สะดวกมาก';
-  } else if (/หลังคาทึบ/.test(roofText) || /byd-atto-1|byd-dolphin|mg4-|mg-es|wuling-|changan-lumin|neta-v-ii|vinfast-vf5|geely-ex2|chery-q|geely-riddara-rd6/.test(car.id)) {
+    const isTopTrimOnlyRoof = /byd-dolphin|mg-urban|gac-aion-ut|changan-nevo-q05|byd-m6/.test(car.id);
+    sunroofAndShadeDetail = isTopTrimOnlyRoof
+      ? 'แยกตามรุ่นย่อย: รุ่นเริ่มต้นเป็นหลังคาทึบไม่ร้อนศีรษะ ส่วนรุ่นท็อป/Extended ได้หลังคากระจก Panoramic Glass Roof พร้อม "มีม่านบังแดดไฟฟ้า (Electric Sunshade)" ปิดทึบกันความร้อนตอนกลางวันได้สนิท 100%'
+      : 'มีหลังคากระจก Panoramic Glass Roof (บานกระจกตายตัวไม่รั่วซึมง่าย) มาพร้อม "มีม่านบังแดดไฟฟ้า (Electric Sunshade)" จากโรงงาน กดปุ่มเลื่อนม่านปิดทึบกันความร้อนตอนกลางวันได้สนิท 100% และเปิดม่านชมวิวตอนกลางคืนได้สะดวกมาก';
+  } else if (/หลังคาทึบ/.test(roofText) || /byd-atto-1|mg4-|mg-es|wuling-|changan-lumin|neta-v-ii|vinfast-vf5|geely-ex2|chery-q|geely-riddara-rd6|omoda-4-ev|leapmotor-b03x|chery-v23/.test(car.id)) {
     sunroofAndShadeDetail =
       'เป็นหลังคาเหล็กทึบ (Solid Steel Roof) บุฉนวนกันความร้อนด้านใน ไม่มีซันรูฟและไม่มีหลังคากระจก — ข้อดีสำหรับเมืองไทยคือ "ไม่ร้อนศีรษะตอนเที่ยง 100%, แอร์เย็นไว, ไม่ต้องกลัวม่านไฟฟ้าเสียหรือยางขอบซันรูฟเสื่อมน้ำรั่วในระยะยาว และค่าเบี้ยเคลมกระจกหลังคาเป็นศูนย์"';
   } else {
@@ -1771,11 +1785,11 @@ export function getEVPracticalAudit(car: EVModel): EVPracticalAudit {
   } else if (/tesla-model-3|tesla-model-y/.test(car.id)) {
     doorHandleAndEntryDetail =
       'แบบรถไฟฟ้า Tesla แท้: ประตูไร้กรอบกระจก (Frameless Windows) ทั้ง 4 บาน / มือจับด้านนอกแบบเรียบฝังตัวถังต้องใช้นิ้วโป้ง "กดด้านป้านแล้วดึงก้านออกด้วยมือ (Manual Pivot Flush Handle)" / ด้านในเปิดด้วย "ปุ่มกดไฟฟ้า E-Latch" บนที่วางแขน และมีคันโยกกลไกฉุกเฉินอยู่หน้าสวิตช์กระจก (คำเตือน: ห้ามดึงคันโยกฉุกเฉินเล่นตอนปกติเพราะกระจกไร้กรอบจะไม่ลดระดับลงก่อนเปิด ทำให้ขอบกระจกสีกับคิ้วโครเมียม!)';
-  } else if (/deepal-s07|deepal-l07|xpeng-g6|gwm-ora-07|deepal-e07|byd-seal-6-ev/.test(car.id)) {
+  } else if (/deepal-s07|deepal-l07|xpeng-g6|gwm-ora-07|deepal-e07/.test(car.id)) {
     doorHandleAndEntryDetail =
       'สไตล์รถสปอร์ตไฟฟ้าพรีเมียม: ประตูกระจกไร้กรอบ (Frameless Doors) ทั้ง 4 บาน + มือจับประตูด้านนอกแบบเรียบฝังตัวถังที่ "กางออกด้วยมอเตอร์ไฟฟ้าอัตโนมัติ (Motorized Pop-out Flush Handle)" เมื่อพกกุญแจเดินเข้าใกล้ และหดเก็บเรียบเมื่อออกตัว (ด้านในมีทั้งปุ่มกด/มือดึงพร้อมกลไกสำรองเปิดได้แม้ไฟ 12V หมด)';
   } else if (
-    /byd-seal$|byd-sealion-7|deepal-s05|geely-ex5|gac-aion-v|gac-aion-y-plus|gac-aion-ut|leapmotor-c10|leapmotor-b10|omoda-c5-ev|jaecoo-6-ev|neta-x|byd-dolphin|mg-urban|nio-firefly|changan-lumin|wuling-binguo|wuling-air-ev/.test(
+    /byd-seal$|byd-sealion-7|byd-seal-6-ev|deepal-s05|geely-ex5|gac-aion-v|gac-aion-y-plus|gac-aion-ut|leapmotor-c10|leapmotor-b10|omoda-c5-ev|jaecoo-6-ev|neta-x|byd-dolphin|mg-urban|nio-firefly|changan-lumin|wuling-binguo|wuling-air-ev/.test(
       car.id
     )
   ) {
