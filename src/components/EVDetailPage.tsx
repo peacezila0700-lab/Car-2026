@@ -9,6 +9,9 @@ import {
   GitCompareArrows,
   Home,
   Info,
+  ShieldCheck,
+  Tag,
+  Wrench,
   X,
   Zap,
 } from 'lucide-react';
@@ -16,7 +19,6 @@ import { formatTHB, getEVComputedMeta } from '../data/evData';
 import {
   FULL_EV_CATALOG,
   getShortGroundClearance,
-  getShortRealRange,
   type EnrichedEVModel,
 } from '../data/evEnrichment';
 import { parseEVMetrics } from '../data/evMetrics';
@@ -25,17 +27,22 @@ import {
   getCabinSpaceMetrics,
   getChargingSummary,
   getConciseEVSummary,
-  getImportantNuances,
+  getTrimResolvedSpecs,
+  getUnifiedDeepAudit,
   type BinaryFeatureItem,
+  type UnifiedDeepTopic,
 } from '../utils/evSummary';
 import { CabinSpaceComparator } from './CabinSpaceComparator';
 import { CarAngleCarousel } from './CarAngleCarousel';
+import type { PriceViewMode } from './FilterPanel';
 import { SmartCarImage } from './SmartCarImage';
 import { TripChargingSimulator } from './TripChargingSimulator';
 import { VisualScaleComparator } from './VisualScaleComparator';
 
 interface EVDetailPageProps {
   car: EnrichedEVModel;
+  initialTrimIndex?: number;
+  initialPriceView?: PriceViewMode;
   isCompared: boolean;
   canAddCompare: boolean;
   onBack: () => void;
@@ -53,8 +60,43 @@ const FEATURE_CATEGORIES: BinaryFeatureItem['category'][] = [
   'ขับขี่ & โหมด EV',
 ];
 
+function DeepTopicCard({ topic }: { topic: UnifiedDeepTopic }) {
+  return (
+    <article className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <h3 className="text-sm font-extrabold text-[#0F172A] leading-snug">
+          <span className="text-[#1E3A8A] mr-1.5 tabular-nums">#{topic.num}</span>
+          {topic.title}
+        </h3>
+        {topic.shortAnswer && (
+          <span className="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 shrink-0">
+            {topic.shortAnswer}
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-2.5">
+        {topic.sections
+          .filter((sec) => sec.text.trim().length > 0)
+          .map((sec, idx) => (
+            <div key={idx} className="text-[13px] text-slate-700 leading-relaxed">
+              {sec.heading && (
+                <div className="text-xs font-extrabold text-[#1E3A8A] mb-0.5">
+                  {sec.heading}
+                </div>
+              )}
+              <p>{sec.text}</p>
+            </div>
+          ))}
+      </div>
+    </article>
+  );
+}
+
 export function EVDetailPage({
   car,
+  initialTrimIndex = 0,
+  initialPriceView = 'promo',
   isCompared,
   canAddCompare,
   onBack,
@@ -63,26 +105,40 @@ export function EVDetailPage({
   onOpenLightbox,
 }: EVDetailPageProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('performance');
-  const [selectedTrimIdx, setSelectedTrimIdx] = useState(0);
+  const [selectedTrimIdx, setSelectedTrimIdx] = useState(() =>
+    Math.max(0, Math.min(car.trims.length - 1, initialTrimIndex))
+  );
+  const [priceView, setPriceView] = useState<PriceViewMode>(initialPriceView);
 
   const meta = getEVComputedMeta(car);
   const metrics = parseEVMetrics(car);
   const hc = car.deep30Audit.homeCharging;
+  const simMetrics = car.deep30Audit.simMetrics;
   const summary = useMemo(() => getConciseEVSummary(car), [car]);
   const cabinMetrics = useMemo(() => getCabinSpaceMetrics(car), [car]);
+  const activeTrimSpec = useMemo(
+    () => getTrimResolvedSpecs(car, selectedTrimIdx),
+    [car, selectedTrimIdx]
+  );
+  const allTrimSpecs = useMemo(
+    () => car.trims.map((_, idx) => getTrimResolvedSpecs(car, idx)),
+    [car]
+  );
   const charging = useMemo(
     () => getChargingSummary(car, selectedTrimIdx),
     [car, selectedTrimIdx]
   );
   const binaryFeatures = useMemo(() => getBinaryFeatureMatrix(car), [car]);
-  const nuances = useMemo(() => getImportantNuances(car), [car]);
-
-  const driveTag = meta.isAWD ? 'ขับ 4 ล้อ AWD' : meta.isRWD ? 'ขับหลัง RWD' : 'ขับหน้า FWD';
+  const unifiedTopics = useMemo(() => getUnifiedDeepAudit(car), [car]);
 
   useEffect(() => {
     setActiveTab('performance');
-    setSelectedTrimIdx(0);
-  }, [car.id]);
+    setSelectedTrimIdx(Math.max(0, Math.min(car.trims.length - 1, initialTrimIndex)));
+  }, [car.id, car.trims.length, initialTrimIndex]);
+
+  useEffect(() => {
+    setPriceView(initialPriceView);
+  }, [initialPriceView]);
 
   const similarCars = useMemo(() => {
     return FULL_EV_CATALOG.filter(
@@ -100,18 +156,51 @@ export function EVDetailPage({
     { id: 'reviews', label: 'ข้อดี · ข้อเสีย' },
   ];
 
-  // Key nuance lookups
-  const suspensionNuance = nuances.find((n) => n.id === 'suspension-drive');
-  const adasNuance = nuances.find((n) => n.id === 'adas-feel');
-  const clearanceNuance = nuances.find((n) => n.id === 'clearance-ramp');
-  const dcCurveNuance = nuances.find((n) => n.id === 'dc-curve');
-  const dashcamNuance = nuances.find((n) => n.id === 'dashcam-app');
-  const bugsNuance = nuances.find((n) => n.id === 'bugs-fixes');
+  const promoTrimCount = allTrimSpecs.filter((t) => t.hasPromoDiscount).length;
+  const displayedHeroPrice =
+    priceView === 'list' ? activeTrimSpec.listPrice : activeTrimSpec.promoPrice;
 
-  // Brief ownership highlights (shortLabels only, no finance wall)
-  const tireShort = car.deep30Audit.items[6]?.shortLabel;
-  const insuranceShort = car.deep30Audit.items[7]?.shortLabel;
-  const maintenanceShort = car.deep30Audit.items[8]?.shortLabel;
+  // Group Unified Audit topics cleanly into the 4 tabs (zero duplication, 100% coverage)
+  const topicById = (id: string) => unifiedTopics.find((t) => t.id === id);
+  const driveAuditTopics = [
+    'start-stalks-pedals',
+    'uturn-clearance-ramp',
+    'suspension-nvh',
+    'adas-driving-modes',
+    'wading-lights-wiper',
+    'safety-airbags',
+  ]
+    .map(topicById)
+    .filter((t): t is UnifiedDeepTopic => Boolean(t));
+
+  const cabinAuditTopics = [
+    'frunk-glovebox',
+    'tailgate-hood',
+    'trunk-suitcases',
+    'rear-ac-height',
+    'sunroof-shade',
+    'doors-family-storage',
+    'ac-vents-seats-lights',
+  ]
+    .map(topicById)
+    .filter((t): t is UnifiedDeepTopic => Boolean(t));
+
+  const chargingTechAuditTopics = [
+    'screens-maps-media',
+    'software-app-keys',
+    'dashcam-usb-sentry',
+    'camp-pet-mode',
+    'dc-curve-v2l',
+    'battery-12v',
+    'tires-cost',
+    'insurance-cost',
+    'maintenance-5y',
+  ]
+    .map(topicById)
+    .filter((t): t is UnifiedDeepTopic => Boolean(t));
+
+  const bugsTopic = topicById('bugs-and-fixes');
+  const verdictTopic = topicById('battery-repair-verdict');
 
   return (
     <div className="space-y-6">
@@ -150,7 +239,7 @@ export function EVDetailPage({
         </button>
       </div>
 
-      {/* Hero Split: Left 9-Angle Photo & Blueprint Gallery + Right Performance, Size, Charging & Trim Prices */}
+      {/* Hero Split: Left 9-Angle Gallery + Right Active Trim Price/Specs & Interactive Sub-Trim/Promo Selector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
           <CarAngleCarousel
@@ -161,58 +250,134 @@ export function EVDetailPage({
           />
         </div>
 
-        <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 space-y-5">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 mb-1">
-              <span className="text-[#1E3A8A] font-bold">{car.brand}</span> · {car.bodyType} · {meta.originLabel}
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight leading-snug">
-              {car.name}
-            </h1>
-            <p className="text-xs font-medium text-slate-500 mt-1">{car.tier}</p>
+        <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4">
+          {/* Brand, Title, Active Price + Price Mode Switch */}
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 mb-1">
+                <span className="text-[#1E3A8A] font-bold">{car.brand}</span> · {car.bodyType} · {meta.originLabel}
+              </p>
+              <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0F172A] tracking-tight leading-snug">
+                {car.name}
+              </h1>
+              <p className="text-xs font-medium text-slate-500 mt-1">{car.tier}</p>
+            </div>
+
+            {car.riskWarning && (
+              <div className="p-3 rounded-xl bg-red-50/80 border border-red-200 text-[13px] text-red-900 flex items-start gap-2 leading-relaxed">
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <span>{car.riskWarning}</span>
+              </div>
+            )}
+
+            {/* Selected Trim Active Price + Promo vs List Toggle */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#1E3A8A]">
+                  รุ่นย่อยที่เลือก: {activeTrimSpec.name}
+                </span>
+
+                <div
+                  role="group"
+                  aria-label="สลับดูราคาโปรโมชันหรือราคาปกติ"
+                  className="inline-flex rounded-lg bg-slate-200/70 p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPriceView('promo')}
+                    className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
+                      priceView === 'promo'
+                        ? 'bg-white text-[#D97706] shadow-2xs'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    ราคาโปร 2026
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPriceView('list')}
+                    className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
+                      priceView === 'list'
+                        ? 'bg-white text-[#0F172A] shadow-2xs'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    ราคาป้ายปกติ
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-baseline gap-2.5 tabular-nums">
+                <span
+                  className={`text-2xl sm:text-[28px] font-extrabold ${
+                    priceView === 'promo' && activeTrimSpec.hasPromoDiscount
+                      ? 'text-[#D97706]'
+                      : 'text-[#0F172A]'
+                  }`}
+                >
+                  {formatTHB(displayedHeroPrice)}
+                </span>
+
+                {priceView === 'promo' && activeTrimSpec.hasPromoDiscount ? (
+                  <>
+                    <span className="text-sm text-slate-400 line-through">
+                      {formatTHB(activeTrimSpec.listPrice)}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-xs font-extrabold text-[#B45309]">
+                      โปรลด {formatTHB(activeTrimSpec.discountBaht)} (-{activeTrimSpec.discountPct}%)
+                    </span>
+                  </>
+                ) : priceView === 'list' && activeTrimSpec.hasPromoDiscount ? (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-xs font-bold text-[#B45309]">
+                    ราคาโปรฯ เหลือ {formatTHB(activeTrimSpec.promoPrice)}
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-slate-500">
+                    ราคาปกติ (ไม่มีส่วนลดเพิ่มจากป้าย)
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
-          {car.riskWarning && (
-            <div className="p-3 rounded-xl bg-red-50/80 border border-red-200 text-[13px] text-red-900 flex items-start gap-2 leading-relaxed">
-              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <span>{car.riskWarning}</span>
-            </div>
-          )}
-
-          {/* 6-Metric Core Spec Grid: Performance, Dimensions & Charging Time/Cost */}
+          {/* 6-Metric Core Spec Grid — Dynamically Updated per Selected Sub-Trim */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200/70 tabular-nums">
             <div>
               <div className="text-[11px] text-slate-500">ระยะวิ่งจริง / แบต</div>
-              <div className="text-[15px] font-extrabold text-[#0F172A]">{getShortRealRange(car)}</div>
-              <div className="text-[11px] text-slate-500 truncate">{summary.batteryShort}</div>
+              <div className="text-[15px] font-extrabold text-[#0F172A]">
+                {activeTrimSpec.realRangeShort}
+              </div>
+              <div className="text-[11px] text-slate-500 truncate">{activeTrimSpec.batteryShort}</div>
             </div>
 
             <div>
               <div className="text-[11px] text-slate-500">ชาร์จข้างนอก DC</div>
               <div className="text-[15px] font-extrabold text-[#1E3A8A]">
-                {charging.supportsDc ? `${charging.dcPeakKw} kW` : 'AC เท่านั้น'}
+                {activeTrimSpec.supportsDc ? `${activeTrimSpec.dcPeakKw} kW` : 'AC เท่านั้น'}
               </div>
-              <div className="text-[11px] font-semibold text-slate-700 truncate" title={charging.dcTimeText}>
-                {charging.supportsDc ? `${charging.dcTimeText}` : 'ไม่รองรับ DC'}
+              <div className="text-[11px] font-semibold text-slate-700 truncate" title={activeTrimSpec.dcTimeText}>
+                {activeTrimSpec.supportsDc ? activeTrimSpec.dcTimeText : 'ไม่รองรับ DC'}
               </div>
             </div>
 
             <div>
               <div className="text-[11px] text-slate-500">กำลัง / ขับเคลื่อน</div>
               <div className="text-[15px] font-extrabold text-[#0F172A]">
-                {meta.maxHorsepower} แรงม้า
+                {activeTrimSpec.horsepower} แรงม้า
               </div>
               <div className="text-[11px] text-slate-500 truncate">
-                {metrics.torqueNm ? `${metrics.torqueNm} Nm · ` : ''}
-                {driveTag.split(' ')[1] || driveTag}
+                {activeTrimSpec.torqueNm ? `${activeTrimSpec.torqueNm} Nm · ` : ''}
+                {activeTrimSpec.driveTag}
               </div>
             </div>
 
             <div>
               <div className="text-[11px] text-slate-500">0–100 / Top Speed</div>
-              <div className="text-[15px] font-extrabold text-[#0F172A]">{summary.accelShort}</div>
+              <div className="text-[15px] font-extrabold text-[#0F172A]">{activeTrimSpec.accelShort}</div>
               <div className="text-[11px] text-slate-500 truncate">
-                {summary.topSpeedShort ? `สูงสุด ${summary.topSpeedShort}` : driveTag}
+                {activeTrimSpec.topSpeedShort
+                  ? `สูงสุด ${activeTrimSpec.topSpeedShort}`
+                  : activeTrimSpec.driveLabelThai}
               </div>
             </div>
 
@@ -237,45 +402,88 @@ export function EVDetailPage({
             </div>
           </div>
 
-          {/* Clean Sub-Trim Price List (no loan calculator wording) */}
+          {/* Interactive Sub-Trim & Promo Selector */}
           <div>
-            <p className="text-xs font-bold text-slate-500 mb-2">
-              ราคารุ่นย่อย ({car.trims.length} รุ่น)
-              {car.trims.length > 1 ? ' · แตะเพื่อดูเวลาและค่าไฟชาร์จของรุ่นย่อยนั้น' : ''}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#1E3A8A]" />
+                <span>เลือกรุ่นย่อย &amp; รุ่นโปร ({car.trims.length} รุ่น)</span>
+              </p>
+              {promoTrimCount > 0 && (
+                <span className="text-[11px] font-bold text-[#B45309]">
+                  มีโปรลด {promoTrimCount} จาก {car.trims.length} รุ่นย่อย
+                </span>
+              )}
+            </div>
+
             <div className="divide-y divide-slate-200/80 border border-slate-200/80 rounded-xl overflow-hidden">
-              {car.trims.map((trim, idx) => {
-                const isSelected = idx === selectedTrimIdx;
-                const discount = Math.max(0, trim.listPrice - trim.promoPrice);
+              {allTrimSpecs.map((tSpec) => {
+                const isSelected = tSpec.trimIndex === selectedTrimIdx;
+                const rowPrice = priceView === 'list' ? tSpec.listPrice : tSpec.promoPrice;
                 return (
                   <button
-                    key={trim.name}
+                    key={tSpec.name}
                     type="button"
-                    onClick={() => setSelectedTrimIdx(idx)}
-                    className={`w-full flex items-baseline justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                      isSelected ? 'bg-blue-50/70' : 'bg-white hover:bg-slate-50'
+                    onClick={() => setSelectedTrimIdx(tSpec.trimIndex)}
+                    className={`w-full flex items-start justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
+                      isSelected ? 'bg-blue-50/80 ring-1 ring-inset ring-[#1E3A8A]/25' : 'bg-white hover:bg-slate-50'
                     }`}
                   >
-                    <div className="min-w-0 pr-2">
-                      <span
-                        className={`text-sm font-bold block ${
-                          isSelected ? 'text-[#1E3A8A]' : 'text-[#0F172A]'
-                        }`}
-                      >
-                        {trim.name}
-                      </span>
-                      <span className="text-xs text-slate-500 block mt-0.5 line-clamp-2">
-                        {trim.note}
-                      </span>
+                    <div className="min-w-0 pr-2 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`text-sm font-extrabold ${
+                            isSelected ? 'text-[#1E3A8A]' : 'text-[#0F172A]'
+                          }`}
+                        >
+                          {tSpec.name}
+                        </span>
+                        {tSpec.hasPromoDiscount ? (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-[#B45309] tabular-nums">
+                            โปรลด {new Intl.NumberFormat('th-TH').format(tSpec.discountBaht)} บ.
+                          </span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600">
+                            ราคาปกติ
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                        <span>{tSpec.batteryKwh} kWh</span>
+                        <span>·</span>
+                        <span>{tSpec.horsepower} hp</span>
+                        <span>·</span>
+                        <span>{tSpec.driveTag}</span>
+                        {tSpec.supportsDc && (
+                          <>
+                            <span>·</span>
+                            <span>DC {tSpec.dcPeakKw} kW</span>
+                          </>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-500 leading-relaxed">{tSpec.note}</p>
                     </div>
 
                     <div className="text-right shrink-0 tabular-nums">
-                      <div className="text-base font-extrabold text-[#D97706]">
-                        {formatTHB(trim.promoPrice)}
+                      <div
+                        className={`text-base font-extrabold ${
+                          priceView === 'promo' && tSpec.hasPromoDiscount
+                            ? 'text-[#D97706]'
+                            : 'text-[#0F172A]'
+                        }`}
+                      >
+                        {formatTHB(rowPrice)}
                       </div>
-                      {discount > 0 && (
+                      {priceView === 'promo' && tSpec.hasPromoDiscount && (
                         <div className="text-xs text-slate-400 line-through">
-                          {formatTHB(trim.listPrice)}
+                          {formatTHB(tSpec.listPrice)}
+                        </div>
+                      )}
+                      {priceView === 'list' && tSpec.hasPromoDiscount && (
+                        <div className="text-[11px] font-bold text-[#B45309]">
+                          โปร {formatTHB(tSpec.promoPrice)}
                         </div>
                       )}
                     </div>
@@ -284,6 +492,23 @@ export function EVDetailPage({
               })}
             </div>
           </div>
+
+          {/* Active Sub-Trim Equipment Breakdown */}
+          {activeTrimSpec.noteItems.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200/70 space-y-1.5">
+              <div className="text-xs font-extrabold text-[#1E3A8A]">
+                จุดเด่น / ออปชันเฉพาะรุ่นย่อยที่เลือก ({activeTrimSpec.name})
+              </div>
+              <ul className="space-y-1 text-xs text-slate-700 leading-relaxed">
+                {activeTrimSpec.noteItems.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-1.5">
+                    <span className="text-[#1E3A8A] font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 
@@ -311,27 +536,121 @@ export function EVDetailPage({
       </div>
 
       {/* ===================================================================== */}
-      {/* TAB 1: สเปคและสมรรถนะ (Performance, Drivetrain, Dimensions & Key Feel) */}
+      {/* TAB 1: สเปคและสมรรถนะ (Full Normal Specs + All Trims Comparison)     */}
       {/* ===================================================================== */}
       {activeTab === 'performance' && (
         <div className="space-y-6">
+          {/* 1A. Side-by-Side Sub-Trim Spec & Promo Breakdown Table */}
+          <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-extrabold text-[#0F172A]">
+                  ตารางเทียบสเปคและราคาแยกรุ่นย่อย ({car.trims.length} รุ่นย่อย)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  กดเลือกแถวเพื่อเปลี่ยนรุ่นย่อยที่แสดงบนหน้าสเปคและการคำนวณเวลา/ค่าไฟชาร์จ
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#1E3A8A]">
+                กำลังดู: {activeTrimSpec.name}
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm tabular-nums">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-600">
+                    <th className="py-3 px-4 font-bold">รุ่นย่อย</th>
+                    <th className="py-3 px-4 font-bold">ราคาโปร 2026</th>
+                    <th className="py-3 px-4 font-bold">ราคาป้าย / ส่วนลด</th>
+                    <th className="py-3 px-4 font-bold">แบต / ขับเคลื่อน / กำลัง</th>
+                    <th className="py-3 px-4 font-bold">จุดต่างและออปชันเฉพาะรุ่น</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/80">
+                  {allTrimSpecs.map((tSpec) => {
+                    const isSelected = tSpec.trimIndex === selectedTrimIdx;
+                    return (
+                      <tr
+                        key={tSpec.name}
+                        onClick={() => setSelectedTrimIdx(tSpec.trimIndex)}
+                        className={`cursor-pointer transition-colors ${
+                          isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 align-top">
+                          <div className="font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                            {isSelected && <Check className="w-4 h-4 text-[#1E3A8A] shrink-0" />}
+                            <span>{tSpec.name}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                          <span className="font-extrabold text-[#D97706]">
+                            {formatTHB(tSpec.promoPrice)}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                          {tSpec.hasPromoDiscount ? (
+                            <div>
+                              <div className="text-xs text-slate-500 line-through">
+                                {formatTHB(tSpec.listPrice)}
+                              </div>
+                              <div className="text-xs font-bold text-[#B45309]">
+                                ลด {formatTHB(tSpec.discountBaht)} (-{tSpec.discountPct}%)
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-xs font-semibold text-slate-600">
+                              {formatTHB(tSpec.listPrice)} (ไม่มีส่วนลดเพิ่ม)
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 align-top">
+                          <div className="font-bold text-[#0F172A]">
+                            {tSpec.batteryKwh} kWh · {tSpec.driveTag}
+                          </div>
+                          <div className="text-xs text-slate-600">
+                            {tSpec.horsepower} hp
+                            {tSpec.torqueNm ? ` / ${tSpec.torqueNm} Nm` : ''} · 0–100: {tSpec.accelShort}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 align-top text-xs text-slate-700 leading-relaxed min-w-[240px]">
+                          {tSpec.note}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 1B. Full Powertrain & Body/Dimensions Spec Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Column 1: Powertrain & Battery */}
+            {/* Column 1: Powertrain & Battery (Full Specs) */}
             <section className="bg-white border border-slate-200/90 rounded-2xl p-6">
               <h2 className="text-base font-extrabold text-[#0F172A] pb-3 mb-3 border-b border-slate-200/80">
-                สมรรถนะ ขุมพลัง และแบตเตอรี่
+                สเปคขุมพลัง สมรรถนะ แบตเตอรี่ และระบบชาร์จทั้งหมด
               </h2>
               <dl className="divide-y divide-slate-200/80 text-sm">
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">ระบบขับเคลื่อน &amp; ช่วงล่าง</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">สเปคของรุ่นย่อยที่เลือก ({activeTrimSpec.name})</dt>
+                  <dd className="font-extrabold text-[#1E3A8A] tabular-nums">
+                    {activeTrimSpec.driveLabelThai} · {activeTrimSpec.horsepower} แรงม้า
+                    {activeTrimSpec.torqueNm ? ` / ${activeTrimSpec.torqueNm} Nm` : ''} · แบต{' '}
+                    {activeTrimSpec.batteryShort} · 0–100: {activeTrimSpec.accelShort}
+                  </dd>
+                </div>
+                <div className="py-2.5">
+                  <dt className="text-xs text-slate-500 mb-0.5">ระบบขับเคลื่อน ช่วงล่าง และเบรก</dt>
                   <dd className="font-bold text-[#0F172A] leading-relaxed">{car.powerAndBattery.drivetrain}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">พละกำลัง / แรงบิดสูงสุด</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">พละกำลังและแรงบิดสูงสุด</dt>
                   <dd className="font-bold text-[#0F172A] tabular-nums">{car.powerAndBattery.powerTorque}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">อัตราเร่ง 0–100 &amp; ความเร็วสูงสุด</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">อัตราเร่ง 0–100 และความเร็วสูงสุด</dt>
                   <dd className="font-bold text-[#0F172A] tabular-nums">{car.powerAndBattery.accelTopSpeed}</dd>
                 </div>
                 <div className="py-2.5">
@@ -343,146 +662,117 @@ export function EVDetailPage({
                   <dd className="font-bold text-[#1E3A8A] leading-relaxed">{car.powerAndBattery.realRange}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">กำลังไฟชาร์จ DC / AC / V2L</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">สเปคชาร์จเร็ว DC / AC / จ่ายไฟ V2L</dt>
                   <dd className="font-bold text-emerald-800 leading-relaxed">{car.powerAndBattery.charging}</dd>
                 </div>
               </dl>
             </section>
 
-            {/* Column 2: Body Proportions & Key Driving Nuances */}
-            <section className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-5">
-              <div>
-                <h2 className="text-base font-extrabold text-[#0F172A] pb-3 mb-3 border-b border-slate-200/80">
-                  ขนาดตัวถัง วงเลี้ยว และความสูงใต้ท้อง
-                </h2>
-                <dl className="divide-y divide-slate-200/80 text-sm">
-                  <div className="py-2.5 flex justify-between gap-3">
-                    <dt className="text-slate-500 shrink-0">กว้าง × ยาว × สูง</dt>
-                    <dd className="font-bold text-[#0F172A] tabular-nums text-right">{car.dimensions.w_l_h}</dd>
-                  </div>
-                  <div className="py-2.5 flex justify-between gap-3">
-                    <dt className="text-slate-500 shrink-0">ระยะฐานล้อ / วงเลี้ยว</dt>
-                    <dd className="font-bold text-[#0F172A] tabular-nums text-right">
-                      {car.dimensions.wheelbase} · {car.dimensions.turningRadius}
-                    </dd>
-                  </div>
-                  <div className="py-2.5">
-                    <dt className="text-xs text-slate-500 mb-0.5">ความสูงใต้ท้องรถ (Ground Clearance)</dt>
-                    <dd className="font-bold text-[#0F172A] leading-relaxed">{car.dimensions.groundClearance}</dd>
-                  </div>
-                  <div className="py-2.5 flex justify-between gap-3">
-                    <dt className="text-slate-500 shrink-0">ความยาววางขาเบาะหลัง (Legroom)</dt>
-                    <dd className="font-bold text-[#1E3A8A] tabular-nums text-right">
-                      ~{cabinMetrics.rearLegroomCm} ซม. (เข่าเหลือ ~{cabinMetrics.rearKneeRoomCm} ซม.)
-                    </dd>
-                  </div>
-                  <div className="py-2.5 flex justify-between gap-3">
-                    <dt className="text-slate-500 shrink-0">แหล่งผลิต &amp; ศูนย์บริการ</dt>
-                    <dd className="font-semibold text-[#0F172A] text-right">
-                      {car.origin} · {car.tier}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* 3 High-Signal Driving Nuances (No Fluff) */}
-              <div className="space-y-2.5 pt-2 border-t border-slate-200/80">
-                <h3 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-                  จุดสำคัญด้านการขับขี่จริง
-                </h3>
-                {[suspensionNuance, adasNuance, clearanceNuance]
-                  .filter((item): item is NonNullable<typeof item> => Boolean(item))
-                  .map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-1"
-                    >
-                      <div className="text-xs font-extrabold text-[#1E3A8A]">{item.title}</div>
-                      <p className="text-[13px] text-slate-700 leading-relaxed">{item.detail}</p>
-                    </div>
-                  ))}
-              </div>
+            {/* Column 2: Body Dimensions, Turning Radius, Ramp Angles, Wading & Service */}
+            <section className="bg-white border border-slate-200/90 rounded-2xl p-6">
+              <h2 className="text-base font-extrabold text-[#0F172A] pb-3 mb-3 border-b border-slate-200/80">
+                ขนาดตัวถัง วงเลี้ยว ทางลาดชัน ลุยน้ำ และแหล่งผลิต
+              </h2>
+              <dl className="divide-y divide-slate-200/80 text-sm">
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">กว้าง × ยาว × สูง</dt>
+                  <dd className="font-bold text-[#0F172A] tabular-nums text-right">{car.dimensions.w_l_h}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">ระยะฐานล้อ (Wheelbase)</dt>
+                  <dd className="font-bold text-[#0F172A] tabular-nums text-right">{car.dimensions.wheelbase}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">รัศมีวงเลี้ยว &amp; ความกว้างถนนกลับรถ</dt>
+                  <dd className="font-bold text-[#0F172A] tabular-nums text-right">
+                    {car.dimensions.turningRadius} (ใช้ถนน ~{simMetrics.uTurnRoadWidthNeededM} ม.)
+                  </dd>
+                </div>
+                <div className="py-2.5">
+                  <dt className="text-xs text-slate-500 mb-0.5">ความสูงใต้ท้องรถ (Ground Clearance)</dt>
+                  <dd className="font-bold text-[#0F172A] leading-relaxed">{car.dimensions.groundClearance}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">มุมเงย / มุมคร่อม / ความเสี่ยงครูดทางลาด</dt>
+                  <dd className="font-bold text-[#0F172A] tabular-nums text-right">
+                    ~{simMetrics.approachAngleEstDeg}° / ~{simMetrics.breakoverAngleEstDeg}° · {simMetrics.rampScrapeRiskLevel}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">ความสามารถลุยน้ำรอระบายสูงสุด</dt>
+                  <dd className="font-bold text-[#1E3A8A] tabular-nums text-right">
+                    ~{simMetrics.wadingDepthCm} ซม.
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">ความยาววางขาเบาะหลัง (Legroom)</dt>
+                  <dd className="font-bold text-[#1E3A8A] tabular-nums text-right">
+                    ~{cabinMetrics.rearLegroomCm} ซม. (เข่าเหลือ ~{cabinMetrics.rearKneeRoomCm} ซม.)
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-3">
+                  <dt className="text-slate-500 shrink-0">จำนวนที่นั่ง</dt>
+                  <dd className="font-semibold text-[#0F172A] text-right">{car.dimensions.seating}</dd>
+                </div>
+                <div className="py-2.5">
+                  <dt className="text-xs text-slate-500 mb-0.5">แหล่งผลิต &amp; เครือข่ายศูนย์บริการ</dt>
+                  <dd className="font-semibold text-[#0F172A] leading-relaxed">
+                    {car.origin} · {car.tier}
+                  </dd>
+                </div>
+              </dl>
             </section>
           </div>
 
-          {/* Quick Jump Summary: Top 3 Pros / Cons + Links to Other Tabs */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 flex flex-col justify-between">
-              <div>
-                <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2 mb-3">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>3 จุดเด่นหลัก</span>
-                </h3>
-                <ul className="space-y-2">
-                  {summary.top3Pros.map((pro, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-slate-800 leading-relaxed">
-                      <span className="font-bold text-emerald-700 shrink-0 tabular-nums">{idx + 1}.</span>
-                      <span>{pro}</span>
-                    </li>
-                  ))}
-                </ul>
+          {/* 1C. Model Highlights */}
+          {car.highlights.length > 0 && (
+            <section className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-3">
+              <h2 className="text-base font-extrabold text-[#0F172A]">
+                จุดขายและสเปคสำคัญประจำรุ่น
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {car.highlights.map((hl, i) => (
+                  <span
+                    key={i}
+                    className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/90 text-xs font-bold text-[#0F172A]"
+                  >
+                    {hl}
+                  </span>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('reviews')}
-                className="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-[#1E3A8A] hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>อ่านข้อดีครบ {car.reviewsAndAudit.pros.length} ข้อ</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            </section>
+          )}
 
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 flex flex-col justify-between">
-              <div>
-                <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2 mb-3">
-                  <AlertTriangle className="w-4 h-4 text-amber-600" />
-                  <span>3 ข้อสังเกตที่ควรรู้</span>
-                </h3>
-                <ul className="space-y-2">
-                  {summary.top3Cons.map((con, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-slate-800 leading-relaxed">
-                      <span className="font-bold text-amber-700 shrink-0 tabular-nums">{idx + 1}.</span>
-                      <span>{con}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('cabin')}
-                  className="text-xs font-bold text-[#1E3A8A] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <span>ดูผังที่วางเท้า &amp; ห้องโดยสาร</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('charging')}
-                  className="text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <span>ดูเวลาชาร์จ &amp; ฟีเจอร์ มี/ไม่มี</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+          {/* 1D. Complete Driving Ergonomics, Suspension, ADAS & Safety Audit (6 Topics) */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+                รายละเอียดการขับขี่ ช่วงล่าง วงเลี้ยว ADAS และความปลอดภัย (ครบทุกจุด)
+              </h2>
+              <span className="text-xs text-slate-500">หัวข้อเจาะลึกการใช้งานจริง #{driveAuditTopics[0]?.num}–#{driveAuditTopics[driveAuditTopics.length - 1]?.num}</span>
             </div>
-          </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {driveAuditTopics.map((topic) => (
+                <DeepTopicCard key={topic.id} topic={topic} />
+              ))}
+            </div>
+          </section>
         </div>
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 2: ห้องโดยสารและขนาด (Cabin Space Diagram + Interior + Scale)     */}
+      {/* TAB 2: ห้องโดยสารและขนาด (Footwell Diagram + Full Interior/Cargo/App)*/}
       {/* ===================================================================== */}
       {activeTab === 'cabin' && (
         <div className="space-y-6">
           {/* Interactive Cabin Space & Footwell Blueprint */}
           <CabinSpaceComparator cars={[car]} />
 
-          {/* Concise Interior, Cargo & Tech Spec Cards */}
+          {/* Complete Interior, Cargo, Tech & Camera/App Spec Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section className="bg-white border border-slate-200/90 rounded-2xl p-6">
               <h2 className="text-base font-extrabold text-[#0F172A] pb-3 mb-3 border-b border-slate-200/80">
-                เบาะนั่ง พื้นที่เก็บของ และประตูท้าย
+                เบาะนั่ง พื้นที่วางขา ท้ายรถ และประตูท้าย (ครบทุกรายละเอียด)
               </h2>
               <dl className="divide-y divide-slate-200/80 text-sm">
                 <div className="py-2.5 flex justify-between gap-3">
@@ -498,50 +788,72 @@ export function EVDetailPage({
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-3">
-                  <dt className="text-slate-500 shrink-0">ขนาดพื้นที่วางเท้าเบาะหลัง (กว้าง × ลึก)</dt>
+                  <dt className="text-slate-500 shrink-0">พื้นที่วางเท้าเบาะหลัง (กว้าง × ลึก)</dt>
                   <dd className="font-bold text-[#0F172A] text-right tabular-nums">
-                    ~{cabinMetrics.footwellWidthCm} × {cabinMetrics.footwellDepthCm} ซม.
+                    ~{cabinMetrics.footwellWidthCm} × {cabinMetrics.footwellDepthCm} ซม. ({cabinMetrics.floorLabel})
                   </dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">เบาะหลัง (พับเบาะ / สอดเท้า / แอร์หลัง)</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">เบาะหลัง (พับเบาะ / ปรับเอน / สอดเท้า / แอร์หลัง)</dt>
                   <dd className="font-medium text-slate-800 leading-relaxed">{car.rearAndCargo.rearSeats}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">ความจุห้องเก็บสัมภาระท้าย</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">ความจุห้องเก็บสัมภาระท้าย &amp; การวางกระเป๋าจริง</dt>
                   <dd className="font-bold text-[#0F172A] leading-relaxed">{car.rearAndCargo.trunkCapacity}</dd>
+                  <dd className="text-xs text-slate-600 mt-1 tabular-nums">
+                    วางกระเป๋าเดินทาง 28&quot; ได้ ~{simMetrics.fits28InchSuitcases} ใบ + 20&quot; ได้ ~{simMetrics.fits20InchSuitcases} ใบ · {simMetrics.fitsStrollerAndGolfBag}
+                  </dd>
                 </div>
                 <div className="py-2.5">
                   <dt className="text-xs text-slate-500 mb-0.5">ฝาท้าย / ฝากระโปรงหน้า / ช่องเก็บของหน้า (Frunk)</dt>
                   <dd className="font-medium text-slate-800 leading-relaxed">{car.rearAndCargo.tailgateAndHood}</dd>
+                  <dd className="text-xs text-slate-600 mt-1 tabular-nums">
+                    ความสูงฝาท้ายเมื่อเปิดสุด ~{(simMetrics.tailgateOpenHeightMm / 1000).toFixed(2)} ม.
+                  </dd>
                 </div>
               </dl>
             </section>
 
             <section className="bg-white border border-slate-200/90 rounded-2xl p-6">
               <h2 className="text-base font-extrabold text-[#0F172A] pb-3 mb-3 border-b border-slate-200/80">
-                คอนโซลหน้า หน้าจอ หลังคา และพอร์ตชาร์จ
+                คอนโซลหน้า หน้าจอ หลังคา พอร์ตชาร์จ และกล้อง-แอป
               </h2>
               <dl className="divide-y divide-slate-200/80 text-sm">
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">หน้าจอกลาง &amp; CarPlay / Android Auto</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">หน้าจอกลาง เรือนไมล์ &amp; CarPlay / Android Auto</dt>
                   <dd className="font-medium text-slate-800 leading-relaxed">{car.cabinAndTech.screens}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">หลังคากระจก / ม่านไฟฟ้า / กระจกมองข้าง</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">หลังคากระจก / ม่านบังแดดไฟฟ้า / กระจกมองข้าง</dt>
                   <dd className="font-medium text-slate-800 leading-relaxed">{car.cabinAndTech.roofAndMirrors}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">พวงมาลัย / เบาะไฟฟ้า / เบาะเป่าลม</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">พวงมาลัย เบาะปรับไฟฟ้า และระบบเป่าลม/นวด</dt>
                   <dd className="font-medium text-slate-800 leading-relaxed">{car.cabinAndTech.seatsAndSteering}</dd>
                 </div>
                 <div className="py-2.5">
-                  <dt className="text-xs text-slate-500 mb-0.5">แท่นชาร์จไร้สาย &amp; พอร์ต USB</dt>
+                  <dt className="text-xs text-slate-500 mb-0.5">แท่นชาร์จไร้สาย &amp; พอร์ต USB / 12V</dt>
                   <dd className="font-medium text-slate-800 leading-relaxed">{car.cabinAndTech.chargingPorts}</dd>
+                </div>
+                <div className="py-2.5">
+                  <dt className="text-xs text-slate-500 mb-0.5">กล้องรอบคัน ระบบช่วยจอด และแอปสั่งงานมือถือ</dt>
+                  <dd className="font-medium text-slate-800 leading-relaxed">{car.cabinAndTech.cameraAndApp}</dd>
                 </div>
               </dl>
             </section>
           </div>
+
+          {/* Complete Cabin, Storage, Sunroof, Family & Comfort Audit (7 Topics) */}
+          <section className="space-y-4">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+              รายละเอียดพื้นที่เก็บของ เบาะหลัง ม่านหลังคา คาร์ซีท และความสบายครอบครัว
+            </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {cabinAuditTopics.map((topic) => (
+                <DeepTopicCard key={topic.id} topic={topic} />
+              ))}
+            </div>
+          </section>
 
           {/* 1:1 External Proportions, Parking Bay & Ground Clearance Comparator */}
           <VisualScaleComparator cars={[car]} />
@@ -549,37 +861,37 @@ export function EVDetailPage({
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 3: การชาร์จและฟีเจอร์ (Home AC / Public DC Time+Baht + มี/ไม่มี)  */}
+      {/* TAB 3: การชาร์จและฟีเจอร์ (Home AC / DC Full Specs + Checklist + 5Y) */}
       {/* ===================================================================== */}
       {activeTab === 'charging' && (
         <div className="space-y-6">
-          {/* Home AC vs Public DC Charging Time (Minutes) & Cost (Baht) */}
+          {/* Home AC vs Public DC Charging Time (Minutes) & Cost (Baht) + Wallbox Full Info */}
           <section className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] mb-1">
                   <Zap className="w-4 h-4" />
-                  <span>เวลาชาร์จและค่าไฟต่อครั้ง</span>
+                  <span>เวลาชาร์จ ค่าไฟต่อครั้ง และระบบไฟบ้าน ({activeTrimSpec.name})</span>
                 </div>
                 <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
                   ชาร์จที่บ้านกี่นาที · ชาร์จข้างนอกกี่นาที · ครั้งละกี่บาท
                 </h2>
               </div>
 
-              {hc.trimBreakdowns.length > 1 && (
+              {car.trims.length > 1 && (
                 <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
-                  {hc.trimBreakdowns.map((tb, idx) => (
+                  {allTrimSpecs.map((tSpec) => (
                     <button
-                      key={tb.trimName}
+                      key={tSpec.name}
                       type="button"
-                      onClick={() => setSelectedTrimIdx(idx)}
+                      onClick={() => setSelectedTrimIdx(tSpec.trimIndex)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums ${
-                        selectedTrimIdx === idx
+                        selectedTrimIdx === tSpec.trimIndex
                           ? 'bg-white text-[#0F172A] shadow-2xs'
                           : 'text-slate-600 hover:text-[#0F172A]'
                       }`}
                     >
-                      {tb.trimName} ({tb.batteryKwh} kWh)
+                      {tSpec.name} ({tSpec.batteryKwh} kWh)
                     </button>
                   ))}
                 </div>
@@ -620,22 +932,23 @@ export function EVDetailPage({
                   </div>
                 </div>
 
-                <div className="text-xs text-slate-600 space-y-1 leading-relaxed">
+                <div className="text-xs text-slate-700 space-y-1.5 leading-relaxed">
                   <div>
-                    <strong className="text-slate-900">ตู้ไฟ Wallbox: </strong>
-                    <span className={charging.wallboxFree ? 'font-bold text-emerald-700' : 'font-bold text-amber-700'}>
-                      {charging.wallboxFree ? 'แถมฟรีมากับรถ' : 'ซื้อเพิ่มเอง'}
-                    </span>
-                    {' · '}เฉลี่ยค่าไฟบ้าน ~{charging.costPerKmTouBaht.toFixed(2)} บ./กม.
+                    <strong className="text-slate-900">เฉลี่ยค่าไฟต่อกิโลเมตร: </strong>
+                    มิเตอร์ TOU ~<strong>{hc.costPerKmTouBaht.toFixed(2)} บ./กม.</strong> · มิเตอร์ปกติ ~{hc.costPerKmNormalBaht.toFixed(2)} บ./กม.
                   </div>
                   <div>
-                    <strong className="text-slate-900">ตำแหน่งฝาชาร์จ: </strong>
-                    {charging.chargePortBadge} — {hc.chargePortPosition}
+                    <strong className="text-slate-900">ตู้ชาร์จ Wallbox: </strong>
+                    {hc.wallboxHardwareAndInstallPriceText}
+                  </div>
+                  <div>
+                    <strong className="text-slate-900">ตำแหน่งฝาชาร์จ ({charging.chargePortBadge}): </strong>
+                    {hc.chargePortPosition}
                   </div>
                 </div>
               </div>
 
-              {/* Public DC Fast Charging Card */}
+              {/* Public DC Fast Charging Card + 1-Phase vs 3-Phase Detail */}
               <div className="p-5 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -644,21 +957,21 @@ export function EVDetailPage({
                   </div>
                   <span
                     className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${
-                      charging.supportsDc
+                      activeTrimSpec.supportsDc
                         ? 'text-[#1E3A8A] bg-blue-50 border-blue-200'
                         : 'text-amber-800 bg-amber-50 border-amber-200'
                     }`}
                   >
-                    {charging.supportsDc ? `สูงสุด ${charging.dcPeakKw} kW` : 'ไม่รองรับ DC'}
+                    {activeTrimSpec.supportsDc ? `สูงสุด ${activeTrimSpec.dcPeakKw} kW` : 'ไม่รองรับ DC'}
                   </span>
                 </div>
 
-                {charging.supportsDc ? (
+                {activeTrimSpec.supportsDc ? (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-3 rounded-lg bg-white border border-slate-200/80">
                       <div className="text-[11px] text-slate-500">เวลาชาร์จเร็ว (ช่วงใช้งานหลัก)</div>
                       <div className="text-base font-extrabold text-[#1E3A8A] mt-0.5">
-                        {charging.dcTimeText}
+                        {activeTrimSpec.dcTimeText}
                       </div>
                       <div className="text-xs font-bold text-slate-700 mt-1">
                         ค่าไฟ 20–80% ~{charging.dcCost20To80Baht} บ.
@@ -670,7 +983,7 @@ export function EVDetailPage({
                         ~{charging.dcCostFullBaht} บาท
                       </div>
                       <div className="text-xs text-slate-500 mt-1">
-                        (อิงค่าไฟปั๊ม DC เฉลี่ย 7.5 บ./หน่วย)
+                        (อิงค่าไฟปั๊ม DC เฉลี่ย 7.9 บ./หน่วย)
                       </div>
                     </div>
                   </div>
@@ -680,20 +993,29 @@ export function EVDetailPage({
                   </div>
                 )}
 
-                {dcCurveNuance && (
-                  <div className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
-                    <Info className="w-3.5 h-3.5 text-[#1E3A8A] shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-slate-900">กราฟชาร์จจริง: </strong>
-                      {dcCurveNuance.detail}
-                    </span>
+                <div className="text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                  <div>
+                    <strong className="text-slate-900">กำลังไฟชาร์จบ้าน 1 เฟส vs 3 เฟส: </strong>
+                    {hc.wallboxOutputSpec}
                   </div>
-                )}
+                  <div>
+                    <strong className="text-slate-900">การเลือกมิเตอร์ &amp; ตู้ไฟย่อย: </strong>
+                    {hc.electricalCabinetAndMeterSetupCostText}
+                  </div>
+                </div>
               </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-blue-50/40 border border-blue-200/70 text-xs text-slate-700 leading-relaxed flex items-start gap-2">
+              <Info className="w-4 h-4 text-[#1E3A8A] shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-slate-900">เทียบไฟบ้าน 1 เฟส vs 3 เฟสสำหรับรุ่นนี้: </strong>
+                {hc.phaseComparisonDetail}
+              </span>
             </div>
           </section>
 
-          {/* Crisp "มี / ไม่มี" Feature Checklist Matrix (Zero Bloat) */}
+          {/* Crisp "มี / ไม่มี" Feature Checklist Matrix */}
           <section className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-200/80">
               <div>
@@ -701,7 +1023,7 @@ export function EVDetailPage({
                   สรุปฟีเจอร์และอุปกรณ์ที่มีให้ (มี / ไม่มี)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  ตัดคำบรรยายเยิ่นเย้อออก เช็กได้ทันทีว่าได้อะไรบ้างในรุ่นนี้
+                  เช็กได้ทันทีว่าได้อุปกรณ์อะไรบ้างในรุ่นนี้ พร้อมรายละเอียดเต็มด้านล่าง
                 </p>
               </div>
               <div className="flex items-center gap-3 text-xs font-bold">
@@ -759,39 +1081,17 @@ export function EVDetailPage({
             </div>
           </section>
 
-          {/* Only Essential Extra Nuances (Dashcam/App + Concise 1-Line Care Costs) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {dashcamNuance && (
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-1.5">
-                <h3 className="text-sm font-extrabold text-[#0F172A]">{dashcamNuance.title}</h3>
-                <p className="text-[13px] text-slate-700 leading-relaxed">{dashcamNuance.detail}</p>
-              </div>
-            )}
-
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-2">
-              <h3 className="text-sm font-extrabold text-[#0F172A]">ข้อมูลดูแลรักษาโดยประมาณ</h3>
-              <dl className="divide-y divide-slate-200/70 text-xs sm:text-[13px] tabular-nums">
-                {tireShort && (
-                  <div className="py-1.5 flex justify-between gap-3">
-                    <dt className="text-slate-500">ค่ายาง 4 เส้น</dt>
-                    <dd className="font-bold text-[#0F172A] text-right">{tireShort}</dd>
-                  </div>
-                )}
-                {insuranceShort && (
-                  <div className="py-1.5 flex justify-between gap-3">
-                    <dt className="text-slate-500">ประกันชั้น 1 EV</dt>
-                    <dd className="font-bold text-[#0F172A] text-right">{insuranceShort}</dd>
-                  </div>
-                )}
-                {maintenanceShort && (
-                  <div className="py-1.5 flex justify-between gap-3">
-                    <dt className="text-slate-500">เช็กระยะ 5 ปี</dt>
-                    <dd className="font-bold text-emerald-700 text-right">{maintenanceShort}</dd>
-                  </div>
-                )}
-              </dl>
+          {/* Complete Charging Curve, Apps, Keys, Dashcam, 12V & 5-Year Maintenance Audit (9 Topics) */}
+          <section className="space-y-4">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+              รายละเอียดระบบจอ แอป กุญแจ กล้องบันทึก กราฟชาร์จ DC และค่าใช้จ่าย 5 ปีเต็ม
+            </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {chargingTechAuditTopics.map((topic) => (
+                <DeepTopicCard key={topic.id} topic={topic} />
+              ))}
             </div>
-          </div>
+          </section>
 
           {/* Interactive Long-Trip Charging Simulator */}
           <TripChargingSimulator cars={[car]} />
@@ -799,7 +1099,7 @@ export function EVDetailPage({
       )}
 
       {/* ===================================================================== */}
-      {/* TAB 4: ข้อดี · ข้อเสีย (Deduplicated 10 Pros, 10 Cons & 2026 Fixes)   */}
+      {/* TAB 4: ข้อดี · ข้อเสีย (Full Pros, Cons, Bugs, Fixes & 2026 Verdict)   */}
       {/* ===================================================================== */}
       {activeTab === 'reviews' && (
         <div className="space-y-6">
@@ -839,12 +1139,40 @@ export function EVDetailPage({
             </div>
           </div>
 
-          {bugsNuance && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-2">
-              <h3 className="text-sm font-extrabold text-[#0F172A]">{bugsNuance.title}</h3>
-              <p className="text-sm text-slate-700 leading-relaxed">{bugsNuance.detail}</p>
-            </div>
-          )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {bugsTopic && (
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-2.5">
+                <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-[#1E3A8A]" />
+                  <span>{bugsTopic.title}</span>
+                </h3>
+                {bugsTopic.sections.map((sec, i) => (
+                  <p key={i} className="text-sm text-slate-700 leading-relaxed">
+                    {sec.text}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {verdictTopic && (
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-3">
+                <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                  <span>{verdictTopic.title}</span>
+                </h3>
+                {verdictTopic.sections.map((sec, i) => (
+                  <div key={i} className="text-sm text-slate-700 leading-relaxed">
+                    {sec.heading && (
+                      <div className="text-xs font-extrabold text-[#1E3A8A] mb-0.5">
+                        {sec.heading}
+                      </div>
+                    )}
+                    <p>{sec.text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {car.reviewsAndAudit.consGlobalAndFixes.length > 0 && (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6">
@@ -861,6 +1189,62 @@ export function EVDetailPage({
               </ul>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Quick Top-Summary Footer Bar inside Detail if not scrolling back */}
+      {activeTab === 'performance' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl p-5">
+          <div>
+            <div className="text-xs font-extrabold text-emerald-800 mb-1.5">สรุปจุดเด่นหลัก 3 ข้อ</div>
+            <ul className="space-y-1 text-xs sm:text-[13px] text-slate-700">
+              {summary.top3Pros.map((pro, idx) => (
+                <li key={idx}>
+                  <strong className="text-emerald-700 mr-1">{idx + 1}.</strong>
+                  {pro}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col justify-between gap-3">
+            <div>
+              <div className="text-xs font-extrabold text-amber-800 mb-1.5">ข้อควรสังเกตหลัก 3 ข้อ</div>
+              <ul className="space-y-1 text-xs sm:text-[13px] text-slate-700">
+                {summary.top3Cons.map((con, idx) => (
+                  <li key={idx}>
+                    <strong className="text-amber-700 mr-1">{idx + 1}.</strong>
+                    {con}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setActiveTab('cabin')}
+                className="text-[#1E3A8A] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>ดูผังที่วางเท้า &amp; ห้องโดยสาร</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('charging')}
+                className="text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>ดูเวลาชาร์จ &amp; ฟีเจอร์ มี/ไม่มี</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('reviews')}
+                className="text-slate-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>อ่านข้อดี-ข้อเสียครบ {car.reviewsAndAudit.pros.length + car.reviewsAndAudit.consThai.length} ข้อ</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

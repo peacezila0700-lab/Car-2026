@@ -578,6 +578,86 @@ const ADDITIONAL_VERIFIED_EV_MODELS: EVModel[] = [
       trunkOpen: '',
     },
   },
+  {
+    id: 'lepas-l6-ev',
+    name: 'LEPAS L6 EV',
+    brand: 'LEPAS (Chery)',
+    bodyType: 'C-SUV',
+    origin: 'ประกอบไทย CKD / นำเข้า CBU (โรงงาน Chery Group จ.ระยอง)',
+    tier: 'Tier 2 (เครือ Chery Group / OMODA & JAECOO ประเทศไทย — ศูนย์กำลังขยายสู่ 50 แห่ง)',
+    trims: [
+      {
+        name: 'L6 Dynamic (ประกอบไทย CKD)',
+        listPrice: 769900,
+        promoPrice: 729900,
+        note: 'ราคาพิเศษ Early Bird 729,900 บ. (1,000 คันแรก Motor Expo ธ.ค. 2026) / แบต LFP 65.05 kWh / ล้อ 18 นิ้ว / เบาะคนขับไฟฟ้า 6 ทิศ / ลำโพง 6 ตัว / ถุงลม 6 ใบ / ADAS 15 ระบบ (ไม่มีเบาะเป่าลม, ซันรูฟ และฝาท้ายไฟฟ้า)',
+      },
+      {
+        name: 'L6 Premium (นำเข้า CBU)',
+        listPrice: 829000,
+        promoPrice: 799900,
+        note: 'ราคาโปร 799,900 บ. (ก่อนปรับเป็น 829,000 บ. ปี 2570) / ล้อ 19 นิ้ว / เบาะเป่าลมคู่หน้า / คนขับไฟฟ้า 10 ทิศ+Memory / หลังคา Panoramic + ม่านไฟฟ้า / ฝาท้ายไฟฟ้า / ลำโพง SONY 8 ตัว / ถุงลม 7 ใบ / ADAS 17 ระบบ + ถอยจอดอัตโนมัติ APA',
+      },
+    ],
+    dimensions: {
+      w_l_h: '1,852 x 4,570 x 1,683 มม. (ขนาดใกล้เคียง BYD Atto 3 / MG S5 EV / GAC AION V)',
+      wheelbase: '2,700 มม.',
+      groundClearance: '180 มม. (ยกสูงโปร่งและลุยน้ำลึกได้ถึง 500 มม.)',
+      turningRadius: '5.6 ม. (วงเลี้ยวแคบระดับเดียวกับ C-SUV ทั่วไป)',
+      seating: '5 ที่นั่ง (ภายในโทนสีดำในรุ่น Dynamic / เลือกได้ดำหรือน้ำตาล-เบจในรุ่น Premium)',
+    },
+    rearAndCargo: {
+      rearSeats:
+        'พับพนักพิงหลังแยก 60:40 (พับเกือบราบ) / สอดเท้าใต้เบาะหน้าได้ / มีที่วางแขนกลางหลัง + ช่องแอร์หลัง + ช่อง USB-C หลัง',
+      trunkCapacity: '435 ลิตร (+ ช่องเก็บของใต้พื้นท้าย 99 ลิตร) / พับเบาะได้ 1,255 ลิตร + มี Frunk หน้า 38 ลิตร',
+      tailgateAndHood:
+        'ฝาท้ายไฟฟ้าอัตโนมัติ (เฉพาะรุ่น Premium, รุ่น Dynamic ปลดล็อกไฟฟ้าเปิดมือ) / ฝากระโปรงหน้าโช้คแก๊สคู่ + มี Frunk หน้า 38 ลิตร',
+    },
+    powerAndBattery: {
+      drivetrain: 'ขับเคลื่อนล้อหน้า (FWD) / ช่วงล่างหลังอิสระ Multi-link / ดิสก์เบรก 4 ล้อ พร้อมคาลิปเปอร์แดง',
+      powerTorque: '218 แรงม้า (160 kW) / แรงบิด 275 Nm',
+      accelTopSpeed: '0–100 กม./ชม. ใน 7.9 วิ / ความเร็วสูงสุด 160 กม./ชม.',
+      battery: '65.05 kWh (LFP / รับประกันแบตเตอรี่ตลอดอายุการใช้งาน Lifetime Warranty)',
+      realRange: 'วิ่งจริงในเมือง ~400–430 กม. / ทางไกล ~350–380 กม. (NEDC 500–540 กม.)',
+      charging: 'DC สูงสุด 120 kW (30–80% ใน 20 นาที) / AC 6.6 kW / รองรับ V2L 3.3 kW',
+    },
+    cabinAndTech: {
+      screens:
+        'จอกลางแนวตั้ง 13.2 นิ้ว 2K (ชิป Snapdragon 8155) + เรือนไมล์ดิจิทัล 8.8 นิ้ว / Apple CarPlay & Android Auto ไร้สาย',
+      roofAndMirrors:
+        'หลังคากระจก Panoramic Sunroof + ม่านบังแดดไฟฟ้า (เฉพาะรุ่น Premium, รุ่น Dynamic หลังคาทึบ) / กระจกมองข้างพับไฟฟ้าอัตโนมัติ',
+      seatsAndSteering:
+        'พวงมาลัยปรับ 4 ทิศทาง / รุ่น Dynamic คนขับไฟฟ้า 6 ทิศ / รุ่น Premium คนขับไฟฟ้า 10 ทิศ + Memory + Welcome Seat + เบาะเป่าลม/อุ่นคู่หน้า',
+      chargingPorts: 'แท่นชาร์จไร้สาย 50W (รุ่น Premium) + USB-A 1 + USB-C 3 หน้า-หลัง + ช่อง 12V',
+      cameraAndApp:
+        'กล้อง 360° โปร่งแสงใต้ท้อง (540°) + Sentry Mode บันทึกรอบคัน + ช่วยถอยจอดอัตโนมัติ APA & ถอยหลังอัตโนมัติ 50 ม. TRA (รุ่น Premium) / สั่งงานผ่าน LEPAS App',
+    },
+    reviewsAndAudit: {
+      pros: [
+        'ได้แพ็กเกจประกันเด่นมาก: รับประกันแบตเตอรี่ตลอดอายุการใช้งาน (Lifetime Warranty) + ประกันตัวรถ 8 ปี / 200,000 กม. + ฟรี Home Charger และประกันชั้น 1',
+        'รุ่นประกอบไทย Dynamic โปร 729,900 บ. ได้แบตใหญ่ 65.05 kWh ชาร์จ DC 120 kW (30–80% 20 นาที), ช่วงล่างหลัง Multi-link, ใต้ท้องสูง 180 มม. ลุยน้ำ 500 มม. และมี Frunk 38 ลิตร + หลุมท้าย 99 ลิตร',
+      ],
+      consThai: [
+        'รุ่นเริ่มต้น Dynamic 729,900 บ. ถูกตัดออปชันหลักออกหลายรายการ เช่น ไม่มีซันรูฟ, ไม่มีฝาท้ายไฟฟ้า, ไม่มีเบาะเป่าลม, ไม่มี Wireless Charger 50W และไม่ได้ระบบช่วยจอด APA (ต้องขยับไปรุ่น Premium 799,900 บ.)',
+        'ชาร์จไฟบ้าน AC รองรับสูงสุด 6.6 kW (ไม่รองรับ 3 เฟส 11 kW) ชาร์จเต็มจาก 0–100% ที่บ้านใช้เวลาราว 9.5–10 ชม. และเป็นขับเคลื่อนล้อหน้า (FWD)',
+        'แบรนด์ LEPAS เป็นแบรนด์ใหม่ลำดับที่ 4 ในเครือ Chery Group เพิ่งเริ่มขยายโชว์รูมและศูนย์บริการแยกจาก OMODA & JAECOO ต้องเช็กศูนย์ใกล้บ้านก่อนจอง',
+      ],
+      consGlobalAndFixes: [
+        'เปิดตัวเวอร์ชันพวงมาลัยขวาแห่งแรกของโลกที่ประเทศไทย ก.ค. 2026 และเริ่มขึ้นไลน์ประกอบไทย (CKD) ที่ จ.ระยอง ปลายปี 2026 พร้อมรุ่นย่อย Dynamic ทำราคา Early Bird แข่งกับ Atto 3 / EX5 / S05 โดยตรง',
+      ],
+    },
+    images: {
+      front: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_001.jpg',
+      side: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_012.jpg',
+      rear: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_011.jpg',
+      hoodOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_035.jpg',
+      dashboard: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_003.jpg',
+      centerConsole: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_060.jpg',
+      rearSeats: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_069.jpg',
+      rearToFront: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_074.jpg',
+      trunkOpen: 'https://autolifethailand.tv/wp-content/uploads/2026/07/LEPAS_L6_EV_TH_073.jpg',
+    },
+  },
 ];
 
 // Verified extra real-world Thai owner feedback (2025-2026) merged into existing models
@@ -707,7 +787,9 @@ const COMBINED_RAW: EVModel[] = [
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'mg-zs-ev')!,
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'mg-es')!,
   // Group 3: C-SUV / D-SUV / Sedan / Fastback / MPV / Pickup (Under 1M)
-  ...ALL_EV_DATA.slice(20, 27),
+  ...ALL_EV_DATA.slice(20, 23),
+  ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'lepas-l6-ev')!,
+  ...ALL_EV_DATA.slice(23, 27),
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'neta-x')!,
   ...ALL_EV_DATA.slice(27, 29),
   ADDITIONAL_VERIFIED_EV_MODELS.find((m) => m.id === 'deepal-l07')!,

@@ -11,7 +11,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { formatTHB, getEVComputedMeta, type EVModel } from '../data/evData';
-import { FULL_EV_CATALOG, getShortRealRange, type EnrichedEVModel } from '../data/evEnrichment';
+import { FULL_EV_CATALOG, type EnrichedEVModel } from '../data/evEnrichment';
 import { parseEVMetrics } from '../data/evMetrics';
 import {
   getBinaryFeatureMatrix,
@@ -19,6 +19,7 @@ import {
   getChargingSummary,
   getConciseEVSummary,
   getImportantNuances,
+  getTrimResolvedSpecs,
   type BinaryFeatureItem,
 } from '../utils/evSummary';
 import { CabinSpaceComparator } from './CabinSpaceComparator';
@@ -65,11 +66,11 @@ interface CompareRowDef {
   id: string;
   group: string;
   label: string;
-  getCompareKey: (car: EnrichedEVModel) => string;
+  getCompareKey: (car: EnrichedEVModel, trimIdx: number) => string;
   winDirection?: 'higher' | 'lower';
   winLabel?: string;
-  getScore?: (car: EnrichedEVModel) => number | null;
-  render: (car: EnrichedEVModel) => React.ReactNode;
+  getScore?: (car: EnrichedEVModel, trimIdx: number) => number | null;
+  render: (car: EnrichedEVModel, trimIdx: number) => React.ReactNode;
 }
 
 type AngleKey = keyof EVModel['images'];
@@ -145,6 +146,12 @@ export function CompareView({
   const [showDiffOnly, setShowDiffOnly] = useState(false);
   const [activeGroupFilter, setActiveGroupFilter] = useState<string>('quick');
   const [addModelId, setAddModelId] = useState('');
+  const [selectedTrimByCarId, setSelectedTrimByCarId] = useState<Record<string, number>>({});
+
+  const getTrimIdx = (car: EnrichedEVModel) => {
+    const idx = selectedTrimByCarId[car.id] ?? 0;
+    return Math.max(0, Math.min(car.trims.length - 1, idx));
+  };
 
   // Keep horizontal scroll perfectly synced between the sticky photo strip and the spec table body
   const stickyScrollRef = useRef<HTMLDivElement>(null);
@@ -366,22 +373,26 @@ export function CompareView({
       id: 'charge-public-dc',
       group: 'การชาร์จบ้าน & ข้างนอก',
       label: 'ชาร์จข้างนอก (ตู้เร็ว DC): กี่นาที / กี่บาท',
-      getCompareKey: (car) => `${getChargingSummary(car).dcPeakKw}|${getChargingSummary(car).dcTimeText}`,
+      getCompareKey: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
+        return `${ts.dcPeakKw}|${ts.dcTimeText}`;
+      },
       winDirection: 'higher',
       winLabel: 'ชาร์จ DC ไวสุด',
-      getScore: (car) => {
-        const c = getChargingSummary(car);
-        return c.supportsDc ? c.dcPeakKw : null;
+      getScore: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
+        return ts.supportsDc ? ts.dcPeakKw : null;
       },
-      render: (car) => {
-        const c = getChargingSummary(car);
-        if (!c.supportsDc) {
+      render: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
+        const c = getChargingSummary(car, trimIdx);
+        if (!ts.supportsDc) {
           return <span className="font-bold text-amber-800">ไม่รองรับ DC (ชาร์จไฟบ้าน AC เท่านั้น)</span>;
         }
         return (
           <div className="space-y-1 tabular-nums">
             <p className="font-extrabold text-[#1E3A8A]">
-              สูงสุด {c.dcPeakKw} kW · {c.dcTimeText}
+              สูงสุด {ts.dcPeakKw} kW · {ts.dcTimeText}
             </p>
             <p className="text-xs text-slate-700">
               ค่าไฟตู้ DC: 20–80% ~<strong>{c.dcCost20To80Baht} บ.</strong> · เต็ม ~{c.dcCostFullBaht} บ.
@@ -394,12 +405,15 @@ export function CompareView({
       id: 'charge-home-ac',
       group: 'การชาร์จบ้าน & ข้างนอก',
       label: 'ชาร์จที่บ้าน (ไฟ AC): กี่นาที / กี่บาท',
-      getCompareKey: (car) => `${getChargingSummary(car).homeAcKw}|${getChargingSummary(car).home20To80Minutes}`,
+      getCompareKey: (car, trimIdx) => {
+        const c = getChargingSummary(car, trimIdx);
+        return `${c.homeAcKw}|${c.home20To80Minutes}`;
+      },
       winDirection: 'lower',
       winLabel: 'ชาร์จบ้านจบไวสุด',
-      getScore: (car) => getChargingSummary(car).home20To80Minutes,
-      render: (car) => {
-        const c = getChargingSummary(car);
+      getScore: (car, trimIdx) => getChargingSummary(car, trimIdx).home20To80Minutes,
+      render: (car, trimIdx) => {
+        const c = getChargingSummary(car, trimIdx);
         return (
           <div className="space-y-1 tabular-nums">
             <p className="font-extrabold text-emerald-800">
@@ -577,23 +591,31 @@ export function CompareView({
     },
   ];
 
-  // Ultra-concise 14-row quick-scan table: performance + size + cabin + charging minutes/baht + binary features
+  // Ultra-concise 14-row quick-scan table: reflects active selected sub-trim per car!
   const quickRows: CompareRowDef[] = [
     {
       id: 'q-price',
       group: 'สรุปสเปคไว 14 ข้อสำคัญ',
-      label: 'ราคาเริ่มต้น (2026)',
-      getCompareKey: (car) => String(parseEVMetrics(car).minPromoPrice),
+      label: 'ราคารุ่นย่อยที่เลือก (โปร vs ป้าย)',
+      getCompareKey: (car, trimIdx) => String(getTrimResolvedSpecs(car, trimIdx).promoPrice),
       winDirection: 'lower',
-      winLabel: 'ราคาเริ่มถูกสุด',
-      getScore: (car) => parseEVMetrics(car).minPromoPrice,
-      render: (car) => {
-        const meta = getEVComputedMeta(car);
+      winLabel: 'ราคาถูกสุด',
+      getScore: (car, trimIdx) => getTrimResolvedSpecs(car, trimIdx).promoPrice,
+      render: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
         return (
-          <div className="tabular-nums">
-            <p className="text-base font-extrabold text-[#D97706]">{formatTHB(meta.minPromoPrice)}</p>
-            {car.trims.length > 1 && (
-              <p className="text-xs text-slate-500">มี {car.trims.length} รุ่นย่อย (สูงสุด {formatTHB(meta.maxPromoPrice)})</p>
+          <div className="tabular-nums space-y-0.5">
+            <p className="text-xs font-bold text-[#1E3A8A] truncate" title={ts.name}>
+              {ts.name}
+            </p>
+            <p className="text-base font-extrabold text-[#D97706]">{formatTHB(ts.promoPrice)}</p>
+            {ts.hasPromoDiscount ? (
+              <p className="text-[11px] text-slate-500">
+                <span className="line-through mr-1">ป้าย {formatTHB(ts.listPrice)}</span>
+                <span className="font-bold text-[#B45309]">(-{ts.discountPct}%)</span>
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-400">ราคาปกติ</p>
             )}
           </div>
         );
@@ -603,35 +625,36 @@ export function CompareView({
       id: 'q-range',
       group: 'สรุปสเปคไว 14 ข้อสำคัญ',
       label: 'ระยะวิ่งจริง / แบตเตอรี่',
-      getCompareKey: (car) => String(parseEVMetrics(car).realHighwayRangeKm),
+      getCompareKey: (car, trimIdx) => `${getTrimResolvedSpecs(car, trimIdx).batteryKwh}|${getTrimResolvedSpecs(car, trimIdx).realRangeShort}`,
       winDirection: 'higher',
-      winLabel: 'วิ่งจริงไกลสุด',
-      getScore: (car) => parseEVMetrics(car).realHighwayRangeKm,
-      render: (car) => (
-        <span className="font-bold text-[#1E3A8A] tabular-nums">
-          {getShortRealRange(car)} · {getConciseEVSummary(car).batteryShort}
-        </span>
-      ),
+      winLabel: 'แบตใหญ่สุด',
+      getScore: (car, trimIdx) => getTrimResolvedSpecs(car, trimIdx).batteryKwh,
+      render: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
+        return (
+          <span className="font-bold text-[#1E3A8A] tabular-nums">
+            {ts.realRangeShort} · {ts.batteryShort}
+          </span>
+        );
+      },
     },
     {
       id: 'q-power-accel',
       group: 'สรุปสเปคไว 14 ข้อสำคัญ',
       label: 'สมรรถนะ (แรงม้า / 0–100 / ขับเคลื่อน)',
-      getCompareKey: (car) => String(parseEVMetrics(car).horsepower),
+      getCompareKey: (car, trimIdx) => String(getTrimResolvedSpecs(car, trimIdx).horsepower),
       winDirection: 'higher',
       winLabel: 'แรงสุด',
-      getScore: (car) => parseEVMetrics(car).horsepower,
-      render: (car) => {
-        const meta = getEVComputedMeta(car);
-        const m = parseEVMetrics(car);
-        const s = getConciseEVSummary(car);
+      getScore: (car, trimIdx) => getTrimResolvedSpecs(car, trimIdx).horsepower,
+      render: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
         return (
           <div className="tabular-nums">
             <p className="font-bold text-[#0F172A]">
-              {meta.maxHorsepower} hp{m.torqueNm ? ` / ${m.torqueNm} Nm` : ''} ({meta.isAWD ? 'AWD' : meta.isRWD ? 'RWD' : 'FWD'})
+              {ts.horsepower} hp{ts.torqueNm ? ` / ${ts.torqueNm} Nm` : ''} ({ts.driveTag})
             </p>
             <p className="text-xs text-slate-600">
-              0–100: {s.accelShort}{s.topSpeedShort ? ` · สูงสุด ${s.topSpeedShort}` : ''}
+              0–100: {ts.accelShort}{ts.topSpeedShort ? ` · สูงสุด ${ts.topSpeedShort}` : ''}
             </p>
           </div>
         );
@@ -685,21 +708,22 @@ export function CompareView({
       id: 'q-dc',
       group: 'สรุปสเปคไว 14 ข้อสำคัญ',
       label: 'ชาร์จข้างนอก DC (กี่นาที / กี่บาท)',
-      getCompareKey: (car) => getConciseEVSummary(car).dcFullShort,
+      getCompareKey: (car, trimIdx) => `${getTrimResolvedSpecs(car, trimIdx).dcPeakKw}|${getTrimResolvedSpecs(car, trimIdx).dcTimeText}`,
       winDirection: 'higher',
       winLabel: 'ชาร์จ DC ไวสุด',
-      getScore: (car) => {
-        const c = getChargingSummary(car);
-        return c.supportsDc ? c.dcPeakKw : null;
+      getScore: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
+        return ts.supportsDc ? ts.dcPeakKw : null;
       },
-      render: (car) => {
-        const c = getChargingSummary(car);
+      render: (car, trimIdx) => {
+        const ts = getTrimResolvedSpecs(car, trimIdx);
+        const c = getChargingSummary(car, trimIdx);
         return (
           <div className="tabular-nums">
-            <p className={`font-extrabold ${c.supportsDc ? 'text-[#1E3A8A]' : 'text-amber-700'}`}>
-              {c.supportsDc ? `${c.dcPeakKw} kW · ${c.dcTimeText}` : 'ไม่รองรับ DC (AC เท่านั้น)'}
+            <p className={`font-extrabold ${ts.supportsDc ? 'text-[#1E3A8A]' : 'text-amber-700'}`}>
+              {ts.supportsDc ? `${ts.dcPeakKw} kW · ${ts.dcTimeText}` : 'ไม่รองรับ DC (AC เท่านั้น)'}
             </p>
-            {c.supportsDc && (
+            {ts.supportsDc && (
               <p className="text-xs text-slate-600 mt-0.5">
                 ค่าไฟ 20–80% ~{c.dcCost20To80Baht} บ. (เต็ม ~{c.dcCostFullBaht} บ.)
               </p>
@@ -712,12 +736,12 @@ export function CompareView({
       id: 'q-home-ac',
       group: 'สรุปสเปคไว 14 ข้อสำคัญ',
       label: 'ชาร์จที่บ้าน AC (กี่นาที / กี่บาท)',
-      getCompareKey: (car) => String(getChargingSummary(car).home20To80Minutes),
+      getCompareKey: (car, trimIdx) => String(getChargingSummary(car, trimIdx).home20To80Minutes),
       winDirection: 'lower',
       winLabel: 'ชาร์จบ้านจบไวสุด',
-      getScore: (car) => getChargingSummary(car).home20To80Minutes,
-      render: (car) => {
-        const c = getChargingSummary(car);
+      getScore: (car, trimIdx) => getChargingSummary(car, trimIdx).home20To80Minutes,
+      render: (car, trimIdx) => {
+        const c = getChargingSummary(car, trimIdx);
         return (
           <div className="tabular-nums">
             <p className="font-bold text-emerald-800">
@@ -821,7 +845,7 @@ export function CompareView({
 
   const rowDiffFlags = activeSourceRows.map((row) => {
     if (selectedCars.length <= 1) return true;
-    const keys = new Set(selectedCars.map((car) => row.getCompareKey(car)));
+    const keys = new Set(selectedCars.map((car) => row.getCompareKey(car, getTrimIdx(car))));
     return keys.size > 1;
   });
 
@@ -1040,7 +1064,8 @@ export function CompareView({
                   </div>
 
                   {selectedCars.map((car, slotIdx) => {
-                    const meta = getEVComputedMeta(car);
+                    const trimIdx = getTrimIdx(car);
+                    const activeTrim = getTrimResolvedSpecs(car, trimIdx);
                     return (
                       <div
                         key={car.id}
@@ -1052,8 +1077,8 @@ export function CompareView({
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-[#0F172A] truncate">{car.name}</p>
-                              <p className="text-[11px] font-bold text-[#D97706] tabular-nums">
-                                เริ่ม {formatTHB(meta.minPromoPrice)}
+                              <p className="text-[11px] font-bold text-[#D97706] tabular-nums truncate">
+                                {activeTrim.name}: {formatTHB(activeTrim.promoPrice)}
                               </p>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
@@ -1110,6 +1135,26 @@ export function CompareView({
                               </button>
                             </div>
 
+                            {car.trims.length > 1 && (
+                              <select
+                                value={trimIdx}
+                                onChange={(e) =>
+                                  setSelectedTrimByCarId((prev) => ({
+                                    ...prev,
+                                    [car.id]: Number(e.target.value),
+                                  }))
+                                }
+                                aria-label={`เลือกรุ่นย่อยของ ${car.name}`}
+                                className="w-full h-7 px-2 text-[11px] font-bold text-[#1E3A8A] bg-blue-50/60 border border-blue-200/80 rounded-md focus:outline-none focus:border-[#1E3A8A] cursor-pointer"
+                              >
+                                {car.trims.map((trim, tIdx) => (
+                                  <option key={trim.name} value={tIdx}>
+                                    {trim.name} ({new Intl.NumberFormat('th-TH').format(trim.promoPrice)} บ.)
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
                             <button
                               type="button"
                               onClick={() => onOpenLightbox(car, currentAngleObj.idx)}
@@ -1137,7 +1182,7 @@ export function CompareView({
 
                             <div className="flex items-center justify-between gap-2 text-[11px]">
                               <span className="font-extrabold text-[#D97706] tabular-nums">
-                                เริ่ม {formatTHB(meta.minPromoPrice)}
+                                {formatTHB(activeTrim.promoPrice)}
                               </span>
                               <button
                                 type="button"
@@ -1173,7 +1218,7 @@ export function CompareView({
                   let bestScore: number | null = null;
                   if (selectedCars.length > 1 && row.getScore && row.winDirection) {
                     const scores = selectedCars
-                      .map((c) => row.getScore!(c))
+                      .map((c) => row.getScore!(c, getTrimIdx(c)))
                       .filter((v): v is number => v !== null && v > 0);
                     const distinctScores = new Set(scores);
                     if (scores.length >= 2 && distinctScores.size > 1) {
@@ -1200,7 +1245,8 @@ export function CompareView({
                       </div>
 
                       {selectedCars.map((car) => {
-                        const score = row.getScore ? row.getScore(car) : null;
+                        const trimIdx = getTrimIdx(car);
+                        const score = row.getScore ? row.getScore(car, trimIdx) : null;
                         const isWinner =
                           bestScore !== null && score !== null && score === bestScore;
 
@@ -1216,7 +1262,7 @@ export function CompareView({
                                 ★ {row.winLabel}
                               </span>
                             )}
-                            {row.render(car)}
+                            {row.render(car, trimIdx)}
                           </div>
                         );
                       })}

@@ -135,7 +135,7 @@ function getExactChargePortInfo(carId: string): { shortBadge: string; fullDetail
     };
   }
   if (
-    /tesla-|mg4-|mg-s5-|mg-maxus|mg-cyberster|deepal-|volvo-ex30|mini-|bmw-|hyundai-ioniq|kia-ev5|leapmotor-c10|smart-|honda-e-n1/.test(
+    /tesla-|mg4-|mg-s5-|mg-maxus|mg-cyberster|deepal-|volvo-ex30|mini-|bmw-|hyundai-ioniq|kia-ev5|leapmotor-c10|smart-|honda-e-n1|lepas-/.test(
       carId
     )
   ) {

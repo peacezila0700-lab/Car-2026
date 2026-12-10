@@ -27,6 +27,7 @@ function readCarIdFromHash(): string | null {
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('catalog');
   const [selectedCarId, setSelectedCarId] = useState<string | null>(() => readCarIdFromHash());
+  const [initialDetailTrimIdx, setInitialDetailTrimIdx] = useState(0);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([
@@ -69,10 +70,11 @@ export default function App() {
     [selectedCarId]
   );
 
-  const openCarDetail = (car: EnrichedEVModel) => {
+  const openCarDetail = (car: EnrichedEVModel, initialTrimIdx = 0) => {
     if (!selectedCarId && activeTab === 'catalog') {
       catalogScrollYRef.current = window.scrollY;
     }
+    setInitialDetailTrimIdx(initialTrimIdx);
     setActiveTab('catalog');
     setSelectedCarId(car.id);
     if (window.location.hash !== `#car/${car.id}`) {
@@ -164,26 +166,31 @@ export default function App() {
         if (!searchable.includes(q)) return false;
       }
 
-      if (filters.budget === 'under500k' && meta.minPromoPrice > 500000) return false;
+      const activePrice =
+        filters.priceView === 'list' ? meta.minListPrice : meta.minPromoPrice;
+
+      if (filters.promoOnly && meta.maxDiscount <= 0) return false;
+
+      if (filters.budget === 'under500k' && activePrice > 500000) return false;
       if (
         filters.budget === '500k-750k' &&
-        (meta.minPromoPrice <= 500000 || meta.minPromoPrice > 750000)
+        (activePrice <= 500000 || activePrice > 750000)
       ) {
         return false;
       }
       if (
         filters.budget === '750k-1m' &&
-        (meta.minPromoPrice <= 750000 || meta.minPromoPrice > 1000000)
+        (activePrice <= 750000 || activePrice > 1000000)
       ) {
         return false;
       }
       if (
         filters.budget === '1m-1.4m' &&
-        (meta.minPromoPrice <= 1000000 || meta.minPromoPrice > 1400000)
+        (activePrice <= 1000000 || activePrice > 1400000)
       ) {
         return false;
       }
-      if (filters.budget === '1.4m-2m' && meta.minPromoPrice <= 1400000) return false;
+      if (filters.budget === '1.4m-2m' && activePrice <= 1400000) return false;
 
       if (filters.bodyGroup !== 'all' && meta.bodyGroup !== filters.bodyGroup) return false;
 
@@ -230,11 +237,13 @@ export default function App() {
     return [...matched].sort((a, b) => {
       const ma = getEVComputedMeta(a);
       const mb = getEVComputedMeta(b);
+      const pa = filters.priceView === 'list' ? ma.minListPrice : ma.minPromoPrice;
+      const pb = filters.priceView === 'list' ? mb.minListPrice : mb.minPromoPrice;
       switch (filters.sortBy) {
         case 'price-asc':
-          return ma.minPromoPrice - mb.minPromoPrice;
+          return pa - pb;
         case 'price-desc':
-          return mb.minPromoPrice - ma.minPromoPrice;
+          return pb - pa;
         case 'dc-desc':
           return mb.maxDcKw - ma.maxDcKw;
         case 'range-desc':
@@ -300,10 +309,12 @@ export default function App() {
           {activeTab === 'catalog' && selectedCar ? (
             <EVDetailPage
               car={selectedCar}
+              initialTrimIndex={initialDetailTrimIdx}
+              initialPriceView={filters.priceView}
               isCompared={compareIds.includes(selectedCar.id)}
               canAddCompare={compareIds.length < 4}
               onBack={closeCarDetail}
-              onSelectCar={openCarDetail}
+              onSelectCar={(c) => openCarDetail(c, 0)}
               onToggleCompare={handleToggleCompare}
               onOpenLightbox={(car, angleIdx) =>
                 setLightboxState({ car, angleIndex: angleIdx })
@@ -393,6 +404,7 @@ export default function App() {
                     <EVBrochureCard
                       key={car.id}
                       car={car}
+                      priceView={filters.priceView}
                       isCompared={compareIds.includes(car.id)}
                       canAddCompare={compareIds.length < 4}
                       onToggleCompare={handleToggleCompare}

@@ -1128,4 +1128,264 @@ export function getImportantNuances(car: EnrichedEVModel): ImportantNuanceItem[]
   ];
 }
 
+// ============================================================================
+// PER-TRIM RESOLVED SPECS & PROMO PRICING
+// ============================================================================
+export interface TrimResolvedSpecs {
+  trimIndex: number;
+  name: string;
+  listPrice: number;
+  promoPrice: number;
+  hasPromoDiscount: boolean;
+  discountBaht: number;
+  discountPct: number;
+  note: string;
+  noteItems: string[];
+  batteryKwh: number;
+  batteryShort: string;
+  horsepower: number;
+  torqueNm: number | null;
+  driveTag: 'AWD' | 'RWD' | 'FWD';
+  driveLabelThai: string;
+  accelShort: string;
+  topSpeedShort: string;
+  dcPeakKw: number;
+  supportsDc: boolean;
+  dcTimeText: string;
+  realRangeShort: string;
+}
+
+function splitTrimSpecGroups(raw: string): string[] {
+  // Prefer top-level "|" separator; if none, split on "/" that separates distinct spec options (not torque after hp or inside parentheses)
+  if (raw.includes('|')) {
+    return raw
+      .split(/\s*\|\s*/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && depth > 0) depth--;
+    else if (ch === '/' && depth === 0) {
+      const left = raw.slice(start, i).trim();
+      const right = raw.slice(i + 1).trim();
+      const leftHasTorqueOrHp = /แรงม้า|hp|วิ/i.test(left);
+      const rightStartsTorqueOnly = /^\d+\s*Nm/i.test(right);
+      if (leftHasTorqueOrHp && !rightStartsTorqueOnly) {
+        parts.push(left);
+        start = i + 1;
+      }
+    }
+  }
+  const tail = raw.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+function matchTrimTextHint(trimText: string, segments: string[], trimCount: number, trimIdx: number): string {
+  if (segments.length === 0) return '';
+  if (segments.length === 1) return segments[0];
+
+  const lowerTrim = trimText.toLowerCase();
+  const isTrimAwd = /awd|4wd|ขับ\s*4|twin\s*motor|performance(?!.*fwd)/i.test(lowerTrim);
+  const isTrimRwd = /rwd|ขับหลัง|single\s*motor/i.test(lowerTrim);
+  const isTrimFwd = /fwd|ขับหน้า/i.test(lowerTrim);
+
+  if (isTrimAwd) {
+    const awdSeg = segments.find((s) => /awd|4wd|performance|twin/i.test(s));
+    if (awdSeg) return awdSeg;
+  }
+  if (isTrimRwd) {
+    const rwdSeg = segments.find((s) => /rwd|single/i.test(s));
+    if (rwdSeg) return rwdSeg;
+  }
+  if (isTrimFwd) {
+    const fwdSeg = segments.find((s) => /fwd/i.test(s));
+    if (fwdSeg) return fwdSeg;
+  }
+
+  // Match keywords like Dynamic, Premium, Standard, Long Range, GT, Ultra, Pro, Max
+  const keywords = ['dynamic', 'standard', 'lite', 'air', 'core', 'pro', 'plus', 'premium', 'long range', 'lr', 'exclusive', 'luxury', 'ultra', 'smart', 'max', 'gt', 'performance', 'n line', 'gull-wing', 'awd', '2wd', '4wd'];
+  for (const kw of keywords) {
+    if (lowerTrim.includes(kw)) {
+      const seg = segments.find((s) => s.toLowerCase().includes(kw));
+      if (seg) return seg;
+    }
+  }
+
+  if (segments.length === trimCount) {
+    return segments[trimIdx] ?? segments[segments.length - 1];
+  }
+  const scaledIdx = Math.min(
+    segments.length - 1,
+    Math.floor((trimIdx / Math.max(1, trimCount - 1)) * (segments.length - 1) + 0.001)
+  );
+  return segments[scaledIdx] ?? segments[0];
+}
+
+export function getTrimResolvedSpecs(
+  car: EnrichedEVModel,
+  trimIndex = 0
+): TrimResolvedSpecs {
+  const safeIdx = Math.max(0, Math.min(car.trims.length - 1, trimIndex));
+  const trim = car.trims[safeIdx] ?? car.trims[0];
+  const meta = getEVComputedMeta(car);
+  const metrics = parseEVMetrics(car);
+  const summary = getConciseEVSummary(car);
+  const hc = car.deep30Audit.homeCharging;
+  const trimBreakdown = hc.trimBreakdowns[safeIdx] ?? hc.trimBreakdowns[0];
+
+  const trimCombined = `${trim.name} ${trim.note}`;
+  const listPrice = trim.listPrice;
+  const promoPrice = trim.promoPrice;
+  const discountBaht = Math.max(0, listPrice - promoPrice);
+  const hasPromoDiscount = discountBaht > 0;
+  const discountPct = listPrice > 0 && hasPromoDiscount ? Math.round((discountBaht / listPrice) * 100) : 0;
+
+  // Battery kWh
+  const noteBatMatch = trimCombined.match(/(\d+(?:\.\d+)?)\s*kWh/i);
+  const batteryKwh = noteBatMatch
+    ? parseFloat(noteBatMatch[1])
+    : trimBreakdown?.batteryKwh ?? metrics.batteryKwh;
+  const chemMatch = car.powerAndBattery.battery.match(/\b(LFP|NMC|NCM|Blade|Semi-Solid|Solid)\b/i);
+  const batteryShort = chemMatch
+    ? `${batteryKwh} kWh (${chemMatch[1].toUpperCase()})`
+    : `${batteryKwh} kWh`;
+
+  // Drivetrain (FWD / RWD / AWD)
+  let driveTag: 'AWD' | 'RWD' | 'FWD' = meta.isAWD ? 'AWD' : meta.isRWD ? 'RWD' : 'FWD';
+  if (/awd|4wd|ขับ\s*4|ขับเคลื่อน\s*4\s*ล้อ|มอเตอร์คู่/i.test(trimCombined)) {
+    driveTag = 'AWD';
+  } else if (/rwd|ขับหลัง|ขับเคลื่อนล้อหลัง|2wd/i.test(trimCombined) && meta.isRWD) {
+    driveTag = 'RWD';
+  } else if (/fwd|ขับหน้า|ขับเคลื่อนล้อหน้า/i.test(trimCombined)) {
+    driveTag = 'FWD';
+  } else if (meta.isAWD && car.trims.length > 1) {
+    // Mixed AWD/RWD or AWD/FWD car where base trims don't mention AWD
+    const anyTrimAwd = car.trims.some((t) => /awd|4wd|ขับ\s*4|performance|มอเตอร์คู่/i.test(`${t.name} ${t.note}`));
+    if (anyTrimAwd) {
+      driveTag = meta.isRWD || /ขับหลัง|RWD/i.test(car.powerAndBattery.drivetrain) ? 'RWD' : 'FWD';
+    }
+  }
+  const driveLabelThai =
+    driveTag === 'AWD' ? 'ขับ 4 ล้อ AWD' : driveTag === 'RWD' ? 'ขับหลัง RWD' : 'ขับหน้า FWD';
+
+  // Horsepower & Torque
+  const powerSegs = splitTrimSpecGroups(car.powerAndBattery.powerTorque);
+  const matchedPowerSeg = matchTrimTextHint(trimCombined, powerSegs, car.trims.length, safeIdx);
+  const noteHpMatch = trimCombined.match(/(\d+)\s*(?:แรงม้า|hp)/i);
+  const segHpMatch = matchedPowerSeg.match(/(\d+)\s*(?:แรงม้า|hp)/i);
+  const allHpNums = [...car.powerAndBattery.powerTorque.matchAll(/(\d+)\s*(?:แรงม้า|hp)/gi)].map((m) =>
+    parseInt(m[1], 10)
+  );
+  const horsepower = noteHpMatch
+    ? parseInt(noteHpMatch[1], 10)
+    : segHpMatch
+      ? parseInt(segHpMatch[1], 10)
+      : allHpNums.length === car.trims.length
+        ? allHpNums[safeIdx]
+        : meta.maxHorsepower;
+
+  const noteTorqueMatch = trimCombined.match(/(\d+)\s*Nm/i);
+  const segTorqueMatch = matchedPowerSeg.match(/(\d+)\s*Nm/i);
+  const allTorqueNums = [...car.powerAndBattery.powerTorque.matchAll(/(\d+)\s*Nm/gi)].map((m) =>
+    parseInt(m[1], 10)
+  );
+  const torqueNm = noteTorqueMatch
+    ? parseInt(noteTorqueMatch[1], 10)
+    : segTorqueMatch
+      ? parseInt(segTorqueMatch[1], 10)
+      : allTorqueNums.length === car.trims.length
+        ? allTorqueNums[safeIdx]
+        : metrics.torqueNm;
+
+  // Acceleration 0-100 & Top Speed
+  const noteAccelMatch = trimCombined.match(/0[–-]100[^0-9]*?(\d+(?:\.\d+)?)\s*วิ/);
+  const accelPipeSegs = car.powerAndBattery.accelTopSpeed.split(/\|?\s*Top Speed/i)[0] ?? car.powerAndBattery.accelTopSpeed;
+  const accelSegs = splitTrimSpecGroups(accelPipeSegs.replace(/0[–-]100\s*กม\.\/ชม\.?\s*(?:ใน)?\s*/gi, ''));
+  const matchedAccelSeg = matchTrimTextHint(trimCombined, accelSegs, car.trims.length, safeIdx);
+  const segAccelNum =
+    matchedAccelSeg.match(/0[–-]100[^0-9]*?(\d+(?:\.\d+)?)\s*วิ/) ??
+    matchedAccelSeg.match(/(\d+(?:\.\d+)?)\s*วิ/);
+  const accelShort = noteAccelMatch
+    ? `${noteAccelMatch[1]} วิ`
+    : segAccelNum
+      ? `${segAccelNum[1]} วิ`
+      : summary.accelShort;
+
+  const topSpeedShort = summary.topSpeedShort;
+
+  // DC peak kW
+  const dcPart = car.powerAndBattery.charging.split('/ AC')[0] || car.powerAndBattery.charging;
+  const noteDcMatch = trimCombined.match(/DC\s*(?:สูงสุด)?\s*(\d+(?:\.\d+)?)\s*kW/i);
+  const supportsDc = metrics.supportsDcFastCharge && !/ไม่รองรับ\s*DC/i.test(trimCombined);
+  const dcNumsInCharging = [...dcPart.matchAll(/(\d+(?:\.\d+)?)\s*kW/gi)].map((m) => parseFloat(m[1]));
+  const dcPeakKw = !supportsDc
+    ? 0
+    : noteDcMatch
+      ? parseFloat(noteDcMatch[1])
+      : dcNumsInCharging.length === car.trims.length
+        ? dcNumsInCharging[safeIdx]
+        : car.trims.length > 1 && metrics.batteryKwh > 0 && dcNumsInCharging.length >= 2
+          ? batteryKwh >= metrics.batteryKwh - 1
+            ? Math.max(...dcNumsInCharging)
+            : Math.min(...dcNumsInCharging)
+          : metrics.maxDcKw;
+
+  const dcTimeFromNote = trimCombined.match(/DC[^/]*?(\d{1,2}[–-]\d{2}%[^/)]*นาที)/);
+  const dcTimeText = !supportsDc
+    ? 'ไม่รองรับ DC'
+    : dcTimeFromNote
+      ? dcTimeFromNote[1]
+      : summary.dcTimeLabel;
+
+  // Real-world range for this trim
+  let realRangeShort = getShortRealRange(car);
+  if (car.trims.length > 1 && metrics.batteryKwh > 0 && Math.abs(batteryKwh - metrics.batteryKwh) > 2) {
+    const scaledKm = Math.round(metrics.realHighwayRangeKm * (batteryKwh / metrics.batteryKwh));
+    const low = Math.max(120, Math.round((scaledKm - 20) / 10) * 10);
+    const high = Math.max(low + 20, Math.round((scaledKm + 15) / 10) * 10);
+    realRangeShort = `~${low}–${high} กม.`;
+  } else if (driveTag === 'AWD' && /Single Motor|RWD/i.test(car.powerAndBattery.realRange)) {
+    const awdRangeMatch = car.powerAndBattery.realRange.match(/~?(\d{3}[–-]\d{3})\s*กม\.[^/]*AWD/);
+    if (awdRangeMatch) {
+      realRangeShort = `~${awdRangeMatch[1]} กม.`;
+    }
+  }
+
+  const noteItems = trim.note
+    .split(/\s*\/\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return {
+    trimIndex: safeIdx,
+    name: trim.name,
+    listPrice,
+    promoPrice,
+    hasPromoDiscount,
+    discountBaht,
+    discountPct,
+    note: trim.note,
+    noteItems,
+    batteryKwh,
+    batteryShort,
+    horsepower,
+    torqueNm,
+    driveTag,
+    driveLabelThai,
+    accelShort,
+    topSpeedShort,
+    dcPeakKw,
+    supportsDc,
+    dcTimeText,
+    realRangeShort,
+  };
+}
+
+
 

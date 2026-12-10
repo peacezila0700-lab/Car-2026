@@ -17,10 +17,13 @@ export type BudgetRange =
   | '1m-1.4m'
   | '1.4m-2m';
 export type SortOption = 'default' | 'price-asc' | 'price-desc' | 'dc-desc' | 'range-desc';
+export type PriceViewMode = 'promo' | 'list';
 
 export interface FilterState {
   query: string;
   budget: BudgetRange;
+  priceView: PriceViewMode;
+  promoOnly: boolean;
   bodyGroup: string;
   origin: OriginFilter;
   tier: 'all' | TierLevel;
@@ -39,6 +42,8 @@ export interface FilterState {
 export const INITIAL_FILTERS: FilterState = {
   query: '',
   budget: 'all',
+  priceView: 'promo',
+  promoOnly: false,
   bodyGroup: 'all',
   origin: 'all',
   tier: 'all',
@@ -69,6 +74,7 @@ interface FilterPanelProps {
 export function countActiveFilters(filters: FilterState): number {
   let count = 0;
   if (filters.budget !== 'all') count++;
+  if (filters.promoOnly) count++;
   if (filters.bodyGroup !== 'all') count++;
   if (filters.origin !== 'all') count++;
   if (filters.tier !== 'all') count++;
@@ -97,7 +103,10 @@ export function FilterPanel({
 }: FilterPanelProps) {
   const activeCount = countActiveFilters(filters);
   const hasAnyFilter =
-    activeCount > 0 || filters.query.trim().length > 0 || filters.sortBy !== 'default';
+    activeCount > 0 ||
+    filters.query.trim().length > 0 ||
+    filters.sortBy !== 'default' ||
+    filters.priceView !== 'promo';
 
   const budgetOptions: { id: BudgetRange; label: string }[] = [
     { id: 'all', label: 'ทุกงบประมาณ' },
@@ -124,6 +133,7 @@ export function FilterPanel({
 
   const featureToggles: {
     key:
+      | 'promoOnly'
       | 'dc100Plus'
       | 'rwdOnly'
       | 'ventilatedSeats'
@@ -135,6 +145,7 @@ export function FilterPanel({
       | 'hasV2L';
     label: string;
   }[] = [
+    { key: 'promoOnly', label: 'เฉพาะรุ่นที่มีโปรส่วนลด 2026' },
     { key: 'freeWallbox', label: 'แถมฟรีตู้ไฟชาร์จบ้าน (Wallbox)' },
     { key: 'roofShadeOrSolid', label: 'ไม่ร้อนหัว (มีม่านบังแดดหลังคา / หลังคาทึบ)' },
     { key: 'rearAcVent', label: 'มีช่องแอร์ด้านหลัง' },
@@ -223,7 +234,7 @@ export function FilterPanel({
         </div>
       </div>
 
-      {/* Row 2: Clean Budget Segmented Filter + Count */}
+      {/* Row 2: Clean Budget Segmented Filter + Promo/Normal Price Switch + Count */}
       <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {budgetOptions.map((opt) => (
@@ -242,10 +253,54 @@ export function FilterPanel({
           ))}
         </div>
 
-        <p className="text-[13px] text-slate-500 tabular-nums">
-          แสดง <strong className="text-[#0F172A] font-bold">{filteredCount}</strong> จาก{' '}
-          <strong className="text-[#0F172A] font-bold">{totalCount}</strong> รุ่น
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Quick Toggle: Show Promo Only + Switch Price Display (Promo vs List) */}
+          <button
+            type="button"
+            onClick={() => onChange({ ...filters, promoOnly: !filters.promoOnly })}
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+              filters.promoOnly
+                ? 'bg-[#D97706] text-white border-[#D97706]'
+                : 'bg-amber-50/70 text-amber-900 border-amber-200 hover:bg-amber-100/70'
+            }`}
+          >
+            {filters.promoOnly ? '✓ เฉพาะรุ่นโปรลดราคา' : 'เฉพาะรุ่นมีโปรฯ ลดราคา'}
+          </button>
+
+          <div
+            role="group"
+            aria-label="เลือกโหมดแสดงราคา"
+            className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200/80"
+          >
+            <button
+              type="button"
+              onClick={() => onChange({ ...filters, priceView: 'promo' })}
+              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                filters.priceView === 'promo'
+                  ? 'bg-white text-[#D97706] shadow-2xs'
+                  : 'text-slate-600 hover:text-[#0F172A]'
+              }`}
+            >
+              ราคาโปรฯ 2026
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange({ ...filters, priceView: 'list' })}
+              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                filters.priceView === 'list'
+                  ? 'bg-white text-[#0F172A] shadow-2xs'
+                  : 'text-slate-600 hover:text-[#0F172A]'
+              }`}
+            >
+              ราคาป้ายปกติ
+            </button>
+          </div>
+
+          <p className="text-[13px] text-slate-500 tabular-nums">
+            แสดง <strong className="text-[#0F172A] font-bold">{filteredCount}</strong> จาก{' '}
+            <strong className="text-[#0F172A] font-bold">{totalCount}</strong> รุ่น
+          </p>
+        </div>
       </div>
 
       {/* Collapsible Detailed Filter Drawer */}

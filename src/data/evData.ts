@@ -1978,7 +1978,7 @@ export function getEVComputedMeta(car: EVModel): EVComputedMeta {
   else if (/High Risk/i.test(car.tier)) tierLevel = "High Risk";
 
   const isRWD = /ขับเคลื่อนล้อหลัง|ขับหลัง|RWD/i.test(car.powerAndBattery.drivetrain);
-  const isAWD = /4 ล้อ|AWD|4WD/i.test(car.powerAndBattery.drivetrain);
+  const isAWD = /(?:ขับเคลื่อน|ขับ)\s*4\s*ล้อ|AWD|4WD/i.test(car.powerAndBattery.drivetrain);
 
   const ventText = car.cabinAndTech.seatsAndSteering + " " + car.trims.map((t) => t.note).join(" ");
   const hasVentilatedSeats =

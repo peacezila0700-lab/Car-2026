@@ -1,20 +1,26 @@
+import { useState } from 'react';
 import { ArrowRight, Check, GitCompareArrows } from 'lucide-react';
 import { formatTHB, getEVComputedMeta, type TierLevel } from '../data/evData';
 import {
   getShortGroundClearance,
-  getShortRealRange,
   type EnrichedEVModel,
 } from '../data/evEnrichment';
 import { parseEVMetrics } from '../data/evMetrics';
-import { getChargingSummary, getConciseEVSummary } from '../utils/evSummary';
+import {
+  getChargingSummary,
+  getConciseEVSummary,
+  getTrimResolvedSpecs,
+} from '../utils/evSummary';
 import { CarAngleCarousel } from './CarAngleCarousel';
+import type { PriceViewMode } from './FilterPanel';
 
 interface EVBrochureCardProps {
   car: EnrichedEVModel;
+  priceView?: PriceViewMode;
   isCompared: boolean;
   canAddCompare: boolean;
   onToggleCompare: (id: string) => void;
-  onOpenDetail: (car: EnrichedEVModel) => void;
+  onOpenDetail: (car: EnrichedEVModel, initialTrimIdx?: number) => void;
   onOpenLightbox: (car: EnrichedEVModel, angleIndex: number) => void;
   priority?: boolean;
 }
@@ -32,8 +38,20 @@ function getTierShort(tierLevel: TierLevel): { textClass: string; label: string 
   }
 }
 
+function shortTrimButtonLabel(fullName: string, carName: string): string {
+  const cleanBrandWord = carName.split('(')[0].trim().split(' ').slice(0, 2).join(' ');
+  let short = fullName
+    .replace(new RegExp(`^${cleanBrandWord}\\s*`, 'i'), '')
+    .replace(/\s*\(ประกอบไทย\)/g, ' CKD')
+    .replace(/\s*\(นำเข้า[^)]*\)/g, ' CBU')
+    .trim();
+  if (!short) short = fullName;
+  return short.length > 26 ? `${short.slice(0, 24)}…` : short;
+}
+
 export function EVBrochureCard({
   car,
+  priceView = 'promo',
   isCompared,
   canAddCompare,
   onToggleCompare,
@@ -41,16 +59,16 @@ export function EVBrochureCard({
   onOpenLightbox,
   priority = false,
 }: EVBrochureCardProps) {
+  const [selectedTrimIdx, setSelectedTrimIdx] = useState(0);
+
   const meta = getEVComputedMeta(car);
   const metrics = parseEVMetrics(car);
   const tierInfo = getTierShort(meta.tierLevel);
   const summary = getConciseEVSummary(car);
-  const charging = getChargingSummary(car);
+  const trimSpec = getTrimResolvedSpecs(car, selectedTrimIdx);
+  const charging = getChargingSummary(car, selectedTrimIdx);
 
-  const cheapestTrim = car.trims.reduce((min, cur) =>
-    cur.promoPrice < min.promoPrice ? cur : min
-  );
-  const driveTag = meta.isAWD ? 'AWD' : meta.isRWD ? 'RWD' : 'FWD';
+  const displayedPrice = priceView === 'list' ? trimSpec.listPrice : trimSpec.promoPrice;
 
   return (
     <article className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
@@ -65,7 +83,7 @@ export function EVBrochureCard({
       {/* Clean Scannable Card Body — Performance, Dimensions & Charging Time/Cost */}
       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-3.5">
-          {/* 1. Quiet Metadata + Title + Price */}
+          {/* 1. Quiet Metadata + Title + Interactive Sub-Trim & Promo Price */}
           <div>
             <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
               <span className="truncate">
@@ -78,7 +96,7 @@ export function EVBrochureCard({
 
             <button
               type="button"
-              onClick={() => onOpenDetail(car)}
+              onClick={() => onOpenDetail(car, selectedTrimIdx)}
               className="text-left group cursor-pointer block w-full focus-visible:outline-2 focus-visible:outline-[#1E3A8A] rounded"
             >
               <h2 className="text-lg font-extrabold tracking-tight text-[#0F172A] group-hover:text-[#1E3A8A] transition-colors truncate">
@@ -86,45 +104,95 @@ export function EVBrochureCard({
               </h2>
             </button>
 
-            <div className="flex items-baseline gap-2 mt-1 tabular-nums">
-              <span className="text-xl font-extrabold text-[#D97706]">
-                {formatTHB(cheapestTrim.promoPrice)}
+            {/* Interactive Sub-Trim / Promo Selector */}
+            {car.trims.length > 1 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {car.trims.map((trim, idx) => {
+                  const isActive = idx === selectedTrimIdx;
+                  const hasTrimPromo = trim.listPrice > trim.promoPrice;
+                  return (
+                    <button
+                      key={trim.name}
+                      type="button"
+                      onClick={() => setSelectedTrimIdx(idx)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer truncate max-w-[165px] ${
+                        isActive
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#1E3A8A] hover:text-[#1E3A8A]'
+                      }`}
+                      title={trim.name}
+                    >
+                      {shortTrimButtonLabel(trim.name, car.name)}
+                      {hasTrimPromo && (
+                        <span className={isActive ? 'text-amber-300 ml-1' : 'text-[#D97706] ml-1'}>
+                          · โปร
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-2 tabular-nums">
+              <span
+                className={`text-xl font-extrabold ${
+                  priceView === 'promo' && trimSpec.hasPromoDiscount ? 'text-[#D97706]' : 'text-[#0F172A]'
+                }`}
+              >
+                {formatTHB(displayedPrice)}
               </span>
-              {car.trims.length > 1 && (
-                <span className="text-xs text-slate-500">({car.trims.length} รุ่นย่อย)</span>
+
+              {priceView === 'promo' && trimSpec.hasPromoDiscount ? (
+                <>
+                  <span className="text-xs text-slate-400 line-through">
+                    ป้าย {formatTHB(trimSpec.listPrice)}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-[#B45309]">
+                    ลด {new Intl.NumberFormat('th-TH').format(trimSpec.discountBaht)} บ. (-{trimSpec.discountPct}%)
+                  </span>
+                </>
+              ) : priceView === 'list' && trimSpec.hasPromoDiscount ? (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-bold text-[#B45309]">
+                  มีราคาโปรฯ {formatTHB(trimSpec.promoPrice)}
+                </span>
+              ) : (
+                <span className="text-[11px] font-medium text-slate-500">
+                  ราคาปกติ
+                </span>
               )}
             </div>
           </div>
 
-          {/* 2. Performance, Size & Charging Time/Cost 6-Stat Grid */}
+          {/* 2. Performance, Size & Charging Time/Cost 6-Stat Grid (Updates per Selected Trim) */}
           <div className="grid grid-cols-3 gap-x-2 gap-y-3 py-3 border-y border-slate-100 tabular-nums">
             <div>
               <span className="block text-[11px] text-slate-500">ระยะวิ่งจริง / แบต</span>
               <span className="block text-[13.5px] font-extrabold text-[#0F172A]">
-                {getShortRealRange(car)}
+                {trimSpec.realRangeShort}
               </span>
               <span className="block text-[11px] text-slate-500 truncate">
-                {metrics.batteryKwh} kWh
+                {trimSpec.batteryKwh} kWh
               </span>
             </div>
 
             <div className="border-x border-slate-100 px-2">
               <span className="block text-[11px] text-slate-500">ชาร์จข้างนอก DC</span>
               <span className="block text-[13.5px] font-extrabold text-[#1E3A8A]">
-                {charging.supportsDc ? `${charging.dcPeakKw} kW` : 'AC เท่านั้น'}
+                {trimSpec.supportsDc ? `${trimSpec.dcPeakKw} kW` : 'AC เท่านั้น'}
               </span>
-              <span className="block text-[11px] text-slate-600 truncate" title={charging.dcTimeText}>
-                {charging.supportsDc ? charging.dcTimeText : 'ไม่รองรับ DC'}
+              <span className="block text-[11px] text-slate-600 truncate" title={trimSpec.dcTimeText}>
+                {trimSpec.supportsDc ? trimSpec.dcTimeText : 'ไม่รองรับ DC'}
               </span>
             </div>
 
             <div>
               <span className="block text-[11px] text-slate-500">กำลัง / 0–100</span>
               <span className="block text-[13.5px] font-extrabold text-[#0F172A]">
-                {meta.maxHorsepower} แรงม้า
+                {trimSpec.horsepower} แรงม้า
               </span>
               <span className="block text-[11px] text-slate-500 truncate">
-                {driveTag} · {summary.accelShort}
+                {trimSpec.driveTag} · {trimSpec.accelShort}
               </span>
             </div>
 
@@ -154,7 +222,7 @@ export function EVBrochureCard({
                 บ้าน ~{charging.homeTou20To80Baht} บ.
               </span>
               <span className="block text-[11px] text-slate-500 truncate">
-                {charging.supportsDc ? `DC ~${charging.dcCost20To80Baht} บ.` : `เต็ม ~${charging.homeTouFullBaht} บ.`}
+                {trimSpec.supportsDc ? `DC ~${charging.dcCost20To80Baht} บ.` : `เต็ม ~${charging.homeTouFullBaht} บ.`}
               </span>
             </div>
           </div>
@@ -199,7 +267,7 @@ export function EVBrochureCard({
 
           <button
             type="button"
-            onClick={() => onOpenDetail(car)}
+            onClick={() => onOpenDetail(car, selectedTrimIdx)}
             className="h-9 flex-1 px-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#1E3A8A] hover:bg-[#172E6E] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
           >
             <span>ดูสเปค &amp; ผังห้องโดยสาร</span>

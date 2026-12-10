@@ -34,6 +34,7 @@ const FRUNK_MODEL_IDS = new Set([
   'gac-hyptec-ht',
   'deepal-e07',
   'hyundai-ioniq-5',
+  'lepas-l6-ev',
 ]);
 
 const OPEN_BAY_NO_FRUNK_IDS = new Set([
